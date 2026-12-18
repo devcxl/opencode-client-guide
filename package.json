@@ -1,0 +1,17 @@
+{
+  "name": "opencode-client-guide",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode v2 Client SDK 中文指南（VitePress 站点）",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "mermaid": "11.16.0",
+    "vitepress": "1.6.4",
+    "vitepress-plugin-mermaid": "2.0.17"
+  }
+}
