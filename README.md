@@ -2,7 +2,7 @@
 
 > 在线文档（GitHub Pages）：<https://devcxl.github.io/opencode-client-guide/>
 
-基于 `@opencode/client@2.4.5` 的中文指南，由浅入深讲解 OpenCode v2 客户端开发：概念、调用方式、事件流、权限与表单、Effect / Solid / RPC / MCP、实战配方与排障。文档站使用 **VitePress** 构建，支持本地搜索、侧边栏学习路径、Mermaid 图表与响应式布局，并通过 GitHub Actions 自动部署到 GitHub Pages。
+基于 `@opencode/client@2.6.6` 的中文指南，由浅入深讲解 OpenCode v2 客户端开发：概念、调用方式、事件流、权限与表单、Effect / Solid / RPC / MCP、实战配方与排障。文档站使用 **VitePress** 构建，支持本地搜索、侧边栏学习路径、Mermaid 图表与响应式布局，并通过 GitHub Actions 自动部署到 GitHub Pages。
 
 ## 本地运行文档站
 
@@ -49,7 +49,7 @@ examples/                          # 可运行示例（与正文对应）
 
 ## 版本与验证
 
-- 客户端：`@opencode/client@2.4.5`；服务端实测：`opencode v2.5.1`；运行时：Node 24.22.3。
+- 客户端：`@opencode/client@2.6.6`；服务端实测：`opencode v2.6.4`（示例复测；核心行为首测于 2.4.5 + 2.5.1）；运行时：Node 24.22.3。
 - 核心结论在隔离服务器上实测，完整记录见 [docs/reference/verification.md](docs/reference/verification.md)；未端到端验证的项目会明确列出。
 - `examples/` 中是可运行示例，`examples/typecheck.ts` 通过 `npm run typecheck` 做类型检查。
 

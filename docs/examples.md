@@ -1,6 +1,6 @@
-# 可运行示例（`@opencode/client@2.4.5`）
+# 可运行示例（`@opencode/client@2.6.6`）
 
-这些示例位于仓库的 `examples/` 目录，与指南正文一一对应，并在隔离的 `opencode v2.5.1` 服务器上实测通过（见[验证记录](/reference/verification)）。
+这些示例位于仓库的 `examples/` 目录，与指南正文一一对应，并在隔离的 `opencode v2.6.4` 服务器上实测通过（2.6.6 客户端复测；完整历史记录见验证记录）（见[验证记录](/reference/verification)）。
 
 ## 安装与运行
 
@@ -42,20 +42,21 @@ npm run typecheck  # 只做类型检查（typecheck.ts 不会被运行）
 | `effect-client.mjs` | [13 Effect 客户端](/guide/13-effect-client) | Effect 入口 + `FetchHttpClient` + 认证 `HttpClient` + `AbsolutePath`/`Location.Ref` |
 | `solid-store.mjs` | [14 Solid 客户端](/guide/14-solid-client) | `createClientConnection` + 事件总线 + `createData` 的响应式 store |
 | `typecheck.ts` | 全文类型用法 | 只做编译检查：Promise 客户端、事件收窄、错误守卫、RPC、MCP、Effect、Solid |
-| `package.json` | — | 依赖：`@opencode/client@2.4.5`、`effect@4.1.0`、`@effect/platform-node@4.1.0`、`solid-js@^1.9.12` |
+| `package.json` | — | 依赖：`@opencode/client@2.6.6`、`effect@4.1.0`、`@effect/platform-node@4.1.0`、`solid-js@^1.9.12` |
 
 ## 实测输出（隔离服务器，节选）
 
 ```text
 === quickstart
 已入队：msg_...（delivery=steer）
-回复：我是 DeepSeek V4.1 Flash 1214 Free，通过 OpenCode 运行，...
+回复：我是 OpenCode 提供的 Big Pickle（big-pickle）AI 编程助手模型。
 === stream-chat
-stream works
+会话：ses_...
+Got it — the stream is working. What would you like to do next?
 [session.execution.succeeded]
-[transcript] stream works
+[transcript] Got it — the stream is working. What would you like to do next?
 === effect
-server 2.5.1
+server 2.6.4
 answer: effect works
 === solid
 session: ses_...

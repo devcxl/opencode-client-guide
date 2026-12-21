@@ -100,7 +100,7 @@ export default withMermaid(
   defineConfig({
     title: "OpenCode v2 Client SDK 指南",
     description:
-      "基于 @opencode/client 2.4.5 与 opencode v2.5.1 实测的中文指南：由浅入深掌握 OpenCode v2 客户端开发",
+      "基于 @opencode/client 2.6.6 与 opencode v2.6.4 实测的中文指南：由浅入深掌握 OpenCode v2 客户端开发",
     lang: "zh-CN",
     // GitHub Pages 项目站点：https://devcxl.github.io/opencode-client-guide/
     base: "/opencode-client-guide/",
