@@ -2,7 +2,53 @@
 
 本指南的"✅ 实测"结论都来自这里记录的运行。环境是**隔离的** OpenCode 服务器与隔离的 XDG 目录，没有改动用户正在使用的 OpenCode 数据。
 
-## 环境
+## 0. 2026-12-22 更新：`@opencode/client@2.6.6`
+
+上游客户端从 2.4.5 升级到 2.6.6（对应服务端 release v2.6.0–v2.6.6）。本轮做了三件事：
+
+1. 对照 npm 包 `@opencode/client@2.6.6` 的 `.d.ts` 与上游 release notes，整理新增/变更的 API、事件与类型，更新本指南。
+2. 更新 `examples/` 依赖到 `@opencode/client@2.6.6`，运行 `npm run typecheck`（无输出、退出码 0，新增 API 的类型用法已纳入 `examples/typecheck.ts`）。
+3. 用 `@opencode/client@2.6.6` + `opencode v2.6.4` 隔离服务器复跑可运行示例，确认核心链路仍通过：
+
+| 项 | 值 |
+| --- | --- |
+| 日期 | 2026-12-22 |
+| 客户端 | `@opencode/client@2.6.6`（连同 `@opencode/schema`、`@opencode/protocol` 2.6.6） |
+| 服务端 | `opencode v2.6.4`（隔离 XDG 目录，独立进程 `opencode serve --hostname 127.0.0.1 --port 47821`） |
+| 运行时 | Node.js v24.22.3 |
+
+```
+=== quickstart
+已入队：msg_299f3bdeb001qNMABZDmid0rEw（delivery=steer）
+回复：我是 OpenCode 提供的 Big Pickle（big-pickle）AI 编程助手模型。
+=== one-shot
+one-shot works
+=== stream-chat
+Got it — the stream is working. What would you like to do next?
+[session.execution.succeeded]
+=== effect
+server 2.6.4
+answer: effect works
+=== solid
+connection: connected
+idle message outcome: succeeded
+message types: [ 'user', 'assistant', 'idle' ]
+answer: solid works
+disposed
+```
+
+2.6.x 新增能力的抽测（同一隔离环境）：
+
+- `experimental.session.contextUsage` / `contextRaw`：调用成功，分别返回 `SessionContextUsageInfo`（`window`、`cache`、`buckets`、`steps` 等）与 `SessionContextUsageRawInfo`（`measuredPrompt`、`parts`）。空闲空会话下 `window.measured/limit` 为 0，未验证真实长上下文下的数值。
+- `experimental.automation.create/update/delete`：成功创建、修改名称与 `timeout`、删除。实测约束：`prompt` 动作在没有绑定时必须提供 `to`（或创建时传 `sessionID`）；`timeout` 只允许用于 `code` / `shell` 动作，`prompt` 动作传 `timeout` 会返回 `InvalidRequestError`。
+- `experimental.session.asset`：服务器返回 `ServiceUnavailableError`（`Session assets are off. Turn on the session_asset flag.`），需开启 `session_asset` 特性开关。
+- `experimental.secret.list`：服务器返回 `ForbiddenError`（`Environment secrets are disabled; enable experimental.env_secrets.`），需开启配置项。
+- `experimental.location.scratch`：本环境返回 `ForbiddenError`（`No project is disabled`）；语义未进一步验证。
+- 新事件 `session.asset.added/updated/removed`、`env_secret.updated` 已加入类型与订阅清单；`PluginGuiBundle` 由 `code` 字段改为 `directory` / `manifest` / `files?`（`plugin.gui` 支持 `include: "files"` 与 `revision`）。这些未做端到端实测。
+
+> 下文第 1–12 节的详细验证记录完成于 **2026-12-18**，环境是 `@opencode/client@2.4.5` + `opencode v2.5.1`；对应行为在 2.6.x 上仅在上面的示例与抽测范围内确认，未逐项复跑。文中写明版本号的实测结论按当时版本理解。
+
+## 附：2026-12-18 详细验证环境（2.4.5 + 2.5.1）
 
 | 项 | 值 |
 | --- | --- |
@@ -269,10 +315,11 @@ received [["rpc.guide.pinged",5]]
 以下仅基于类型/源码/官方文档整理，**没有**在本轮做端到端运行验证，使用前请在目标版本自测：
 
 - `session.compact` 全流程、`session.revert.*` 的副作用、`experimental.session.import/export/stats/log/instructions`
+- 2.6.x 新增：`experimental.session.contextUsage/contextRaw` 在真实长上下文/压缩后的准确性、`experimental.session.asset`（需服务端开关）、`experimental.generate.speech/transcription`、`experimental.mcp.app.resource/call`、`experimental.secret.*`（需服务端开关）、`experimental.location.scratch`、`plugin.gui` 的 `files`/`revision` 往返、`experimental.automation.update` 在运行中任务的并发行为
 - `worktree.create/remove/refresh` 的实际分支/文件行为
 - `websearch.query` 真实外部搜索、`file.watch`、`experimental.file.write` 以外的文件副作用（write 已实测）
 - `experimental.generate.*`（text/image/video/decisions）、`voice.*`
-- `integration.*`、`credential.*`、`automation.*`、`artifacts.*`、`job.*`、`machine.*`、`push.*`、`space.*`
+- `integration.*`、`credential.*`、`automation.*`（仅 2.6.x 的 create/update/delete 已抽测）、`artifacts.*`、`job.*`、`machine.*`、`push.*`、`space.*`
 - `persistentPty.*` 与 Solid 的 `createPersistentPtyClient`
 - `withMediaRefs` / `mediaHashFromUri` / `experimental.media.get`（需要服务端开启 `experimental.media_blob`）、`experimental.blob.*`
 - Effect RPC 端到端、Effect 的 `event.subscribe` keepalive/重连细节
@@ -281,7 +328,7 @@ received [["rpc.guide.pinged",5]]
 
 ## 11. 类型检查
 
-`examples/typecheck.ts` 汇总了指南里代表性的 TypeScript 用法（Promise 客户端、事件类型收窄、文件/权限/表单/媒体、错误守卫、RPC、客户端 MCP、Effect 入口、Solid 入口），用 TypeScript 7.0.2 执行：
+`examples/typecheck.ts` 汇总了指南里代表性的 TypeScript 用法（Promise 客户端、事件类型收窄、文件/权限/表单/媒体、错误守卫、RPC、客户端 MCP、Effect 入口、Solid 入口，以及 2.6.6 新增的上下文用量/资源/语音/密钥/自动化更新等类型），用 TypeScript 7.0.2 执行：
 
 ```
 $ cd examples && npm run typecheck      # tsc -p tsconfig.json（noEmit，strict）

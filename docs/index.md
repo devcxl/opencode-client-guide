@@ -4,7 +4,7 @@ layout: home
 hero:
   name: OpenCode v2 Client SDK
   text: 从快速上手到学透
-  tagline: 基于 @opencode/client 2.4.5 的中文指南 —— 概念、调用方式、事件流、权限表单、Effect / Solid / RPC / MCP，全部围绕真实可运行的代码展开。
+  tagline: 基于 @opencode/client 2.6.6 的中文指南 —— 概念、调用方式、事件流、权限表单、Effect / Solid / RPC / MCP，全部围绕真实可运行的代码展开。
   image:
     src: /logo.svg
     alt: OpenCode Client Guide
@@ -25,7 +25,7 @@ features:
     details: 五个学习阶段：心智模型 → 跑通第一个程序 → 吃透 Prompt / Inbox / Execution / Step → 扩展周边能力与进阶入口 → 实战配方与速查。
   - icon: ✅
     title: 实测驱动
-    details: 核心结论都在隔离的 opencode v2.5.1 服务器上跑通验证，并附验证记录；未端到端验证的项目会明确列出，不把猜测写成结论。
+    details: 核心结论都在隔离的 OpenCode 服务器上跑通验证，并附验证记录；示例已用客户端 2.6.6 + 服务端 2.6.4 复测，未端到端验证的项目会明确列出，不把猜测写成结论。
   - icon: 🧠
     title: 不只讲 API
     details: 讲清"为什么"和"适用场景"：steer vs queue、wait vs 事件、权限 vs 表单、Shell vs PTY、Promise vs Effect、RPC vs 客户端 MCP。
@@ -63,14 +63,14 @@ console.log(page.data.findLast((m) => m.type === "assistant"))
 
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
-| `@opencode/client` | **2.4.5** | 本指南的主角，包含 Promise / Effect / Solid / Service / MCP 入口与内置的 RPC 子客户端能力 |
-| `@opencode/schema`、`@opencode/protocol` | 2.4.5 | 客户端依赖，Effect 入口会重导出其中的 Schema |
-| `opencode` 服务端 | **2.5.1** | 用来做端到端实测（客户端 2.4.5 连 2.5.1 可正常工作） |
+| `@opencode/client` | **2.6.6** | 本指南的主角，包含 Promise / Effect / Solid / Service / MCP 入口与内置的 RPC 子客户端能力 |
+| `@opencode/schema`、`@opencode/protocol` | 2.6.6 | 客户端依赖，Effect 入口会重导出其中的 Schema |
+| `opencode` 服务端 | **2.6.4** | 用来做端到端实测（客户端 2.6.6 连 2.6.4 可正常工作；核心行为首测记录基于 2.4.5 + 2.5.1） |
 | Node.js | 24.22.3 | 示例运行环境 |
 | `effect` | 4.1.0 | `@opencode/client/effect` 的 peer dependency |
 | `solid-js` | peer `>=1.9.0`（实测 1.9.12） | `@opencode/client/solid` 的可选 peer |
 
-> ⚠️ **版本漂移是 v2 的常态**。客户端与服务端版本号不完全同步、实验性接口随时可能改、官方文档偶尔落后于包。写代码前先看 `node_modules/@opencode/client/package.json` 和 `dist/**/*.d.ts`；升级时锁版本并跑集成测试。本指南中标注"实测"的行为都基于上表版本。
+> ⚠️ **版本漂移是 v2 的常态**。客户端与服务端版本号不完全同步、实验性接口随时可能改、官方文档偶尔落后于包。写代码前先看 `node_modules/@opencode/client/package.json` 和 `dist/**/*.d.ts`；升级时锁版本并跑集成测试。本指南中标注"实测"的行为以验证记录中注明的版本为准：完整验证首测于 2.4.5 + 2.5.1，2.6.6 更新后已用示例脚本复测核心链路。
 
 ## 推荐学习路径
 
@@ -117,13 +117,13 @@ npm run quickstart
 指南里混用四种信息，并明确区分：
 
 - **✅ 实测**：在隔离服务器上实际运行并观察到的结果（版本见上表）。
-- **📦 类型 / 源码**：直接读 `@opencode/client@2.4.5` 的 `.d.ts` 或编译产物得出。
+- **📦 类型 / 源码**：直接读 `@opencode/client@2.6.6` 的 `.d.ts` 或编译产物得出。
 - **📄 官方文档**：来自 opencode.ai v2 文档的说明。
 - **⚠️ 版本或实验性提醒**：可能随版本变化，或只在特定配置下成立。
 
 ## 参考来源
 
-- npm 包：`@opencode/client@2.4.5`、`@opencode/schema@2.4.5`、`@opencode/protocol@2.4.5`、`@opencode/plugin@2.4.5`
+- npm 包：`@opencode/client@2.6.6`、`@opencode/schema@2.6.6`、`@opencode/protocol@2.6.6`、`@opencode/plugin@2.6.6`
 - 官方文档：<https://opencode.ai/v2/docs/build/client>、`/build/client/effect`、`/build/plugins/rpc`
 - 本仓库的隔离验证脚本与[验证记录](/reference/verification)
 
