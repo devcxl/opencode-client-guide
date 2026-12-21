@@ -37,12 +37,12 @@ const one = await client.session.message.get({ sessionID, messageID: "msg_..." }
 
 ## 2. 转录消息类型全表
 
-`SessionMessageInfo` 是这些类型的联合（📦 2.4.5）：
+`SessionMessageInfo` 是这些类型的联合（📦 2.6.6）：
 
 | `type` | 说明 | 关键字段 |
 | --- | --- | --- |
 | `"user"` | 用户输入（由 `session.prompt`/部分 command 落库） | `text`、`files?`、`agents?`、`skills?`、`time.created` |
-| `"assistant"` | 模型回复（一个 step 一条） | `agent`、`model`、`content[]`、`finish?`、`cost?`、`tokens?`、`error?`、`time`、`snapshot?` |
+| `"assistant"` | 模型回复（一个 step 一条） | `agent`、`model`、`credentialID?`、`content[]`、`finish?`、`cost?`、`tokens?`、`error?`、`time`、`snapshot?` |
 | `"idle"` | 一次执行结束的落库记录（✅ 实测每轮末尾都有） | `outcome: "succeeded" \| "failed" \| "interrupted"`、`error?` |
 | `"shell"` | 会话内 Shell 记录（`session.shell` 或 Agent shell 工具） | `shellID`、`command`、`status: running/exited/timeout/killed`、`exit?`、`output?` |
 | `"compaction"` | 上下文压缩记录：`status: running/completed/failed` | `reason: auto/manual`、`summary`、`model?`、`cost?`、`tokens?`、`error?` |
@@ -213,7 +213,7 @@ function applyAssistantDelta(state: UiState, event: SessionTextDelta) {
 
 ### 6.2 `withMediaRefs` 与 `mediaHashFromUri`（实验性媒体优化）
 
-📦 2.4.5 导出了两个辅助函数：
+📦 2.6.6 导出了两个辅助函数：
 
 ```ts
 import { withMediaRefs, mediaHashFromUri } from "@opencode/client"

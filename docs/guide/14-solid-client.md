@@ -9,11 +9,11 @@
 - 什么时候值得用它（以及什么时候不要用）
 - 使用前提与坑：Solid 响应式根、事件总线接线、初始同步
 
-> ⚠️ 重要定位：`@opencode/client/solid` 不在官方 "JavaScript" 客户端主文档里，更像是给官方 TUI / Desktop 这类 Solid 前端用的**低层工具箱**（📦 从 2.4.5 编译产物和 `.d.ts` 整理，并用 Solid 1.9.12 做了最小示例实测）。它的 API 面较宽、版本间可能变动，没有现成文档；如果不是在用 Solid，**直接用 Promise 入口**即可（第 2～11 章）。本节帮你读懂它、必要时能用起来。
+> ⚠️ 重要定位：`@opencode/client/solid` 不在官方 "JavaScript" 客户端主文档里，更像是给官方 TUI / Desktop 这类 Solid 前端用的**低层工具箱**（📦 从 2.6.6 编译产物和 `.d.ts` 整理，并用 Solid 1.9.12 做了最小示例实测）。它的 API 面较宽、版本间可能变动，没有现成文档；如果不是在用 Solid，**直接用 Promise 入口**即可（第 2～11 章）。本节帮你读懂它、必要时能用起来。
 
 ---
 
-## 1. 导出清单（📦 2.4.5）
+## 1. 导出清单（📦 2.6.6）
 
 从 `@opencode/client/solid` 导出：
 
@@ -58,7 +58,7 @@ flowchart LR
     Data -->|"onCleanup 注册的 handler / listen"| STORE
 ```
 
-- **`createClientConnection` 负责"连接"**：它接收一个 **`OpenCodeClient` 实例**（`createClientConnection(initialApi, options)`，不是访问函数），自己调用 `initialApi.event.subscribe({ signal, onActivity })`，处理连接超时（2000ms）、断线后延迟 1000ms 重连、慢流看门狗（默认 45000ms 无任何数据就中止重连）、可选 `reconnect` 回调重新解析服务端点并返回新的 client。
+- **`createClientConnection` 负责"连接"**：它接收一个 **`OpenCodeClient` 实例**（`createClientConnection(initialApi, options)`，不是访问函数），自己调用 `initialApi.event.subscribe({ signal, onActivity })`，处理连接超时（2000ms）、断线后延迟重连（默认 1000ms，可用 `reconnectDelay` 调整）、慢流看门狗（默认 45000ms 无任何数据就中止重连）、可选 `reconnect` 回调重新解析服务端点并返回新的 client。
 - **`createData` 负责"状态"**：它接收 `api: () => OpenCodeClient`（注意这里是访问函数，方便重连后拿到新 client）、`directory`、事件源 `event: { on, listen }` 和可选 `connection`。它用 `on`/`listen` 订阅事件，把初始读取和事件驱动的刷新写进 Solid store（`createStore`），对外暴露一堆读取与操作方法。
 - 你需要写一小段"事件总线"把两者接起来：`createClientConnection` 的 `onEvent` 把事件分发出去；`createData` 通过 `event.on(type, handler)` 和 `event.listen(handler)` 接收。
 
@@ -225,6 +225,7 @@ const connection = createClientConnection(initialApi, {
     // 若返回新 client，attempt === 1 时立即重试
   },
   flushInterval: 10,        // 事件批量刷新间隔（ms），默认 10
+  reconnectDelay: 1000,     // 断线后重连等待（ms），默认 1000（2.6.x 新增）
   pageLifecycle: true,      // 可选：监听 pagehide/pageshow/online/visibilitychange 自动暂停/重连（浏览器）
   idleTimeout: 45_000,      // 多久没收到任何字节（含 keepalive）判定流卡死；默认 45000
   log: { debug, info },     // 可选日志回调
@@ -248,7 +249,7 @@ const connection = createClientConnection(initialApi, {
 📦 行为细节：
 
 - **创建即启动**（不是惰性）：内部立刻进入连接循环；等待第一条事件且必须是 `server.connected` 才算连接成功（2 秒超时）。
-- 每次重连 `attempt` 递增；连接持续超过 1 秒则重置 attempt（快速恢复时不会一直退避太久）；断开后固定等待 1 秒再试。
+- 每次重连 `attempt` 递增；连接持续超过 1 秒则重置 attempt（快速恢复时不会一直退避太久）；断开后固定等待 `reconnectDelay`（默认 1000ms）再试。
 - `idleTimeout` 看门狗在连接成功后每次收到数据重置；若长时间无字节（服务端有 keepalive，所以正常情况下不会触发）则中止当前流并重连。
 - 事件在 `flushInterval` 内用 Solid `batch` 合并后调用 `onEvent`；并发安全。
 - `pageLifecycle` 会注册浏览器事件：`pagehide` 停、`pageshow` 启、`online` 触发 resync、页面回到前台且静默超过 `foregroundIdleThreshold`（20s）触发 resync；`onCleanup` 时自动解绑。

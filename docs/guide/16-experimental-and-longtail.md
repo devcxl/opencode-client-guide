@@ -2,7 +2,7 @@
 
 ## 本章你会学会
 
-- 2.4.5 里还有哪些能力：生成（文本/图片/视频/决策）、语音、集成与凭据、Blob/媒体、自动化、Artifacts、任务、设备、推送、Space、配额、特性开关等
+- 2.6.6 里还有哪些能力：生成（文本/图片/语音/转写/视频/决策）、实时语音、集成与凭据、环境密钥、Blob/媒体、自动化、Artifacts、任务、设备、推送、Space、上下文用量/会话资源、配额、特性开关等
 - 每个能力解决什么问题、入口路径、主要方法、适用范围
 - 为什么它们大多在 `experimental.*` 下，以及如何安全地使用实验性接口
 - 遇到新需求时如何快速在类型里定位到对应 API
@@ -13,7 +13,7 @@
 
 ## 1. 先理解 `experimental` 命名空间
 
-在 `@opencode/client@2.4.5` 里，很多能力同时存在于两个位置：
+在 `@opencode/client@2.6.6` 里，很多能力同时存在于两个位置：
 
 ```ts
 client.experimental.session.wait(...)  // 新位置（推荐）
@@ -31,6 +31,9 @@ client.session.wait(...)               // 旧别名，类型标记 @deprecated�
 | 方法 | 输入要点 | 作用 | 实测状态 |
 | --- | --- | --- | --- |
 | `wait({ sessionID }, requestOptions?)` | sessionID | 等服务端"会话空闲"再返回；`Promise<void>` | ✅ 实测：执行中等到结束；空闲时立即返回；需检查 `idle.outcome` |
+| `contextUsage({ sessionID, topItems?, includeText? })` | 会话 ID、按项截断 | 上下文占用估算：`SessionContextUsageInfo`（`window`、`cache`、`media`、`prompt`、`buckets`、`steps`） | 抽测可返回（空会话 `measured/limit` 为 0）；真实长上下文/压缩后的准确性未实测 |
+| `contextRaw({ sessionID, includePrompt? })` | 会话 ID、是否包含提示词原文 | 原始上下文计量：`SessionContextUsageRawInfo`（`measuredPrompt`、`source`、`model`、`parts`） | 抽测可返回；注意 `includePrompt` 可能包含敏感提示词 |
+| `asset({ sessionID, type?, order?, counts?, source?, messageID?, distinct?, limit?, cursor? })` | 会话 ID 与过滤/分页条件 | `SessionAssetListResponse`（`data`、`cursor`、`counts?`） | ⚠️ 需服务端开启 `session_asset` 开关；未开启返回 `ServiceUnavailableError` |
 | `stats(input?)` | `from? to? project? timezone? tools?: "none"\|"summary"\|"detail"` | 跨会话统计：`SessionStatsInfo`（range、sessions、subagents、prompts、steps、tokens、cost、tools、activeDays、streak、activity、models） | 未实测；旧别名 `session.stats` |
 | `export({ sessionID, sanitize? })` | sessionID、是否脱敏 | 导出 `SessionTransferData` 给 import/备份 | 未实测；旧别名 `session.export` |
 | `import({ info })` | 导出数据 info | 导入会话并返回 `SessionInfo` | 未实测；旧别名 `session.import` |
@@ -52,12 +55,14 @@ const transfer = await client.experimental.session.export({ sessionID, sanitize:
 | 方法 | 输入 | 返回 | 场景 |
 | --- | --- | --- | --- |
 | `text({ prompt, model? })` | 纯文本提示 + 可选模型 | `{ text }` | 快速一次性文本生成（无会话/工具） |
-| `image({ model, prompt, images?, n?, aspect?, resolution? })` | 必须指定模型，可参考图、数量、宽高比、分辨率 | `GenerateImageResult`（含图片输出） | 文生图 / 图生图 |
+| `image({ model, prompt, images?, n?, aspect?, resolution? })` | 必须指定模型，可参考图、数量、宽高比、分辨率 | `GenerateImageResult`（含图片输出与可选 `warnings?`） | 文生图 / 图生图 |
+| `speech({ model, text, voice?, format?, speed?, language?, instructions? })` | 必须指定模型与文本 | `Uint8Array`（音频字节） | 文本转语音（2.6.x 新增） |
+| `transcription({ model, audio, images?, language?, prompt?, timestamps? })` | 必须指定模型与音频（base64 `data` + `mime`），可带图片/时间戳 | `GenerateTranscriptionResult`（`text`、`segments?`、`words?`、`cost?`、`tokens?`） | 音频转写（2.6.x 新增，也支持具备音频能力的 chat 模型） |
 | `video.create({ ... })` | 见 `ExperimentalGenerateVideoCreateInput` | `GenerateVideoRunning` | 提交视频生成任务，之后轮询 |
 | `video.get({ ... })` | 见 `ExperimentalGenerateVideoGetInput` | `GenerateVideoRunning \| GenerateVideoCompleted \| GenerateVideoError` | 查询视频生成结果 |
 | `decisions({ model, input[], questions[] })` | 输入块（text/json/file）+ 问题（predicate/choice/score） | `GenerateDecisionResult` | 用模型做结构化判定（二值判断、选择、打分） |
 
-- 旧别名：顶层 `generate.text` / `generate.image` / `generate.decisions`（`@deprecated`，缺 `video`）。
+- 旧别名：顶层 `generate.text` / `generate.image` / `generate.decisions`（`@deprecated`，缺 `video` / `speech` / `transcription`；2.6.x 新增能力只在 `experimental.generate.*`）。
 - 这些接口不涉及会话/工具审批，模型由参数或服务端默认决定；计费与配额按 Provider 规则。⚠️ 本指南未实测（`session.generate` 已单独实测本次未写入会话转录，见第 6 章；这两者不是一回事）。
 
 ---
@@ -87,6 +92,18 @@ const transfer = await client.experimental.session.export({ sessionID, sanitize:
 | `credential.list()` | 列出凭据条目（不返回明文的设计请以服务端为准，仍不要在日志打印） |
 | `credential.create({ integrationID, label?, value, activate? })` | 创建凭据：`value.type` 为 `"oauth"`（refresh/access/expires/methodID）、`"key"`（key）或 `"external"`（methodID） |
 | `credential.update` / `credential.activate` / `credential.remove` | 更新 / 激活 / 删除凭据（输入见类型） |
+
+### 环境密钥（`experimental.secret.*`，2.6.x）
+
+管理写入服务端环境的环境变量密钥（不是 `credential.*` 的第三方连接凭据）：
+
+| 方法 | 作用 |
+| --- | --- |
+| `experimental.secret.list({ projectID?, scope? })` | 列出 `EnvSecretSummary`（`id`、`name`、`scope`、`projectID?`、`timeCreated`、`timeUpdated`），不返回明文 |
+| `experimental.secret.set({ name, value, scope, projectID? })` | 设置全局/项目级密钥，`scope` 为 `"global"` 或 `"project"` |
+| `experimental.secret.remove({ name, scope, projectID? })` | 删除密钥 |
+
+⚠️ 需要服务端开启配置项 `experimental.env_secrets`，否则返回 `ForbiddenError`；事件 `env_secret.updated`。不要把 `value` 写进日志。⚠️ 未端到端实测。
 
 ⚠️ 未端到端实测；调试时不要把 `CredentialEntry.value` 写进日志。事件：`credential.updated`、`credential.switched`、`integration.updated`。
 
@@ -118,18 +135,20 @@ const transfer = await client.experimental.session.export({ sessionID, sanitize:
 ```ts
 const automation = await client.experimental.automation.create({
   name: "daily-summary",
-  directory: "/repo",                  // 或 sessionID
+  sessionID,                           // prompt 动作需要绑定会话：传 sessionID，或在 action 里指定 to
   trigger: { type: "cron", cron: "0 9 * * *", tz: "Asia/Shanghai" },
   // 其他触发器：{ type: "at", at: <时间>, tz? }、{ type: "every", every: <间隔>, tz? }、{ type: "event", server, event, args? }
-  action: { type: "prompt", prompt: "总结昨天仓库的变更" },
+  action: { type: "prompt", prompt: "总结昨天仓库的变更" }, // 若创建时没传 sessionID，则在 action 里加 to: { session: sessionID } 或 { subagent: "..." }
   // 其他动作：{ type: "code", code, args? }、{ type: "shell", command }
+  // 只有 code / shell 动作允许 timeout；prompt 动作传 timeout 会被服务端拒绝
   expires: undefined,
 })
-// 返回 AutomationInfo：{ id, name, projectID, sessionID?, directory, trigger, tz, action, status, nextDueAt?, runCount, lastRunAt?, lastOutcome?, lastOutput?, state?, time }
+// 返回 AutomationInfo：{ id, name, projectID, sessionID?, directory, trigger, tz, action, status, nextDueAt?, runCount, lastRunAt?, lastOutcome?, lastOutput?, timeout?, running?, state?, time }
 
 const automationID = automation.id
 await client.experimental.automation.list({ directory }) // 或 { sessionID }
 await client.experimental.automation.get({ automationID })
+await client.experimental.automation.update({ automationID, name: "new-name" }) // 2.6.x 新增：原地更新（code/shell 动作还可改 timeout）
 await client.experimental.automation.pause({ automationID })
 await client.experimental.automation.resume({ automationID })
 await client.experimental.automation.run({ automationID })   // 立即运行一次
@@ -138,7 +157,7 @@ await client.experimental.automation.delete({ automationID })
 
 - 事件：`experimental.job.updated`（配合 job 列表）；任务运行会关联会话/作业。
 - `Outcome` 有 `fired / late / skipped / disabled / failed / expired`，`status` 有 `active / paused / done`。
-- 何时用：定时总结、巡检、提醒；代替在自己进程里写 cron。⚠️ 未实测；注意 `expires` 格式和 cron 时区语义，先在小范围验证。
+- 何时用：定时总结、巡检、提醒；代替在自己进程里写 cron。✅ 2.6.6 抽测了 create / update / delete：`prompt` 动作必须绑定 `sessionID`（或在 `to` 里指定会话/子代理），`timeout` 只允许用于 `code` / `shell` 动作。其它触发/执行细节仍建议在小范围验证。
 
 ---
 
@@ -173,7 +192,8 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 // 事件：artifact.updated
 ```
 
-- `ArtifactCapability` 有 `static / server-code / sqlite / durable-objects`，具体取决于 provider。
+- `ArtifactCapability` 有 `static / spa / server-code / sqlite / kv / blob / cron / durable-objects`（2.6.x 新增 `spa`、`kv`、`blob`、`cron`），具体取决于 provider。
+- 2.6.x：`create` 可传 `visibility: "local" | "private" | "public"`；`ArtifactInfo` 带 `visibility?`，`ArtifactProvider` 带 `audiences` / `defaultAudience`，`view` 结果带 `source: "live" | "snapshot"` 与 `omitted` 统计。
 - 返回结构（📦）：`create/get/update` 返回 `{ location, data: ArtifactInfo }`，`list` 返回 `{ location, data: ArtifactInfo[] }`，`view` 返回 `Uint8Array`，`providers` 返回 `{ location, data: ... }`（完整字段以 `ExperimentalArtifacts*Output` 类型为准）。
 - ⚠️ 本节未端到端实测。
 
@@ -185,7 +205,7 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 
 | 能力 | 入口 | 说明 |
 | --- | --- | --- |
-| **Job 列表/取消** | `experimental.job.list({ sessionID?, kind?, status?, descendants? })`、`experimental.job.cancel({ id })` | 统一查看会话下的后台作业：`kind` 为 `shell` / `subagent` / `image` / `video` / `codemode`，含 `status`、`time`、`shellID/childSessionID/path` 等；事件 `experimental.job.updated` |
+| **Job 列表/取消** | `experimental.job.list({ sessionID?, kind?, status?, descendants? })`、`experimental.job.cancel({ id, quiet? })` | 统一查看会话下的后台作业：`kind` 为 `shell` / `subagent` / `image` / `video` / `codemode`，含 `status`、`time`、`progress?`（`JobProgress`：`progress/total/message/phase/etaSeconds/previews`）、`shellID/childSessionID/path` 等；事件 `experimental.job.updated` |
 | **Machine** | `experimental.machine.list/add/remove/update`、`machine.file.ticket/read/list` | 管理多台 OpenCode 机器（`MachineInfo`、`MachineInvite`、`MachineUpdateResult`）及跨机器文件读取（需 ticket） |
 | **Push 通知** | `experimental.push.get`、`experimental.push.device.register/remove/update`、`experimental.push.device.session.set/remove`、`experimental.push.session.set/remove`、`experimental.push.settings.set` | 移动端/推送设备注册（`platform: android/ios`、`callbackURL`、`publicKey`、设置等级）与会话铃铛（`PushBell`）；`session.set` 输入 `{ sessionID, level: "all"\|"attention"\|"none", until? }`，`settings.set` 输入 `{ paused, until? }`；事件 `experimental.push.updated` |
 | **Space（共享状态）** | `experimental.space.write({ changes })`、`sync({ spaces })`、`subscribe/unsubscribe({ stream, spaces })`、`reset()` | 服务端 KV/状态空间（space/key/value + revision + cursor），支持分页同步与订阅；事件 `experimental.space.updated/deleted/resync`。⚠️ 语义未实测，输出含 `SpacePage` 等 |
@@ -197,7 +217,7 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 | 方法 | 作用域 | 说明 |
 | --- | --- | --- |
 | `server.pair()` / `server.connect({ code })` | 无 | 配对流程：`pair` 返回 `{ code, expires_in }`；`connect` 用 code 换取 `{ token }`（`PairingSession`） |
-| `plugin.list/check/gui/update` | `location` | 插件列表/检查更新/GUI bundle/更新；`plugin.updated` 事件 |
+| `plugin.list/check/gui/update` | `location` | 插件列表/检查更新/GUI bundle/更新；`plugin.updated` 事件。2.6.x 的 `plugin.gui` 支持 `include: "files"` / `revision`，`PluginGuiBundle` 从旧版的 `code` 改为 `directory`、`manifest`、`files?`、`filesError?` |
 | `websearch.providers/query` | `location` | Web 搜索 Provider 发现与查询（见第 10 章） |
 | `experimental.flag.get(input?)` | `location?` | 当前 Location 的特性开关 `{ [key]: boolean }` |
 | `experimental.usage.limits`（旧别名 `usage.limits`） | `location` | 用量限额 `{ location, data: UsageLimitsInfo \| null }` |
@@ -207,6 +227,8 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 | `debug.location.list` / `debug.location.evict` | 无 | 查看/清理 Location 缓存 |
 | `experimental.browser.tunnel` | 无 | 返回 boolean（浏览器隧道相关，实验性、语义按实现/版本） |
 | `experimental.skill.file` | `location` + `skillID` + `path` | 读取技能目录下的文件，返回 `Uint8Array` |
+| `experimental.mcp.app.resource/call` | `{ server, sessionID, uri }` / `{ server, sessionID, name, arguments? }` | 2.6.x 新增：读取 MCP App 资源（`McpResourceContent`）/调用 MCP App 工具（`McpAppCallResult`）；需对应 MCP 服务支持，未实测 |
+| `experimental.location.scratch()` | 无 | 2.6.x 新增：返回一个临时 Location 引用（`LocationPublicRef`）；抽测环境返回 `ForbiddenError`，语义按服务端版本验证 |
 | `experimental.voice` / `generate.video` 等 | 见上 | 同上 |
 
 ---
@@ -216,7 +238,7 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 1. **锁版本**：`@opencode/client` 精确版本 + 服务端精确版本；升级前跑集成测试。
 2. **隔离适配层**：把实验接口包在 `src/opencode/experimental/*.ts` 里，业务代码只依赖你的稳定接口，接口变动只改一层。
 3. **特性探测**：对依赖服务端开关的能力（媒体引用、客户端 MCP、部分生成模型）先调用只读接口或 `experimental.flag.get` 确认；不要假设一定可用。
-4. **错误处理**：实验接口同样可能返回声明错误（如 `AutomationNotFoundError`、`ArtifactNotFoundError`、`BlobNotFoundError`、`Job*`、`PushDeviceNotFoundError`、`MachineNotFoundError`、`PtyFeatureUnsupportedError` 等）；按第 3 章守卫处理。
+4. **错误处理**：实验接口同样可能返回声明错误（如 `AutomationNotFoundError`、`ArtifactNotFoundError`、`BlobNotFoundError`、`Job*`、`PushDeviceNotFoundError`、`MachineNotFoundError`、`PtyFeatureUnsupportedError` 等）；按第 3 章守卫处理。2.6.x 的 `session.asset` / `secret.*` 等在服务端未开启对应开关时分别返回 `ServiceUnavailableError` / `ForbiddenError`，先查当前服务器特性开关。
 5. **敏感信息**：集成、凭据、机器、推送涉及密钥/设备公钥/回调 URL，不要在前端或日志暴露；相关写操作放在受信后端。
 6. **先小范围验证**：尤其是 automation（会真实执行 shell/code/prompt）、machine、artifacts、space 等有副作用的接口，先在测试项目验证。
 
