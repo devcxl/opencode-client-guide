@@ -229,7 +229,63 @@ function solidDemo(client: OpenCodeClient, directory: string) {
   })
 }
 
+async function client266(client: OpenCodeClient, directory: string, sessionID: string) {
+  const loc = { location: { directory } }
+  const scratch = await client.experimental.location.scratch()
+  console.log(scratch.directory)
+
+  const usage = await client.experimental.session.contextUsage({ sessionID, topItems: 5, includeText: true })
+  console.log(usage.window.measured, usage.window.limit, usage.cache.misses, usage.steps.length)
+  const raw = await client.experimental.session.contextRaw({ sessionID, includePrompt: true })
+  console.log(raw.measuredPrompt, raw.parts.length)
+  const assets = await client.experimental.session.asset({ sessionID, type: ["image", "document"], limit: 10, counts: true })
+  console.log(assets.data[0]?.mime, assets.counts?.image, assets.cursor.next)
+
+  const speech: Uint8Array = await client.experimental.generate.speech({
+    model: { providerID: "p", id: "m" },
+    text: "hi",
+    voice: "alloy",
+    format: "mp3",
+  })
+  console.log(speech.byteLength)
+  const transcription = await client.experimental.generate.transcription({
+    model: { providerID: "p", id: "m" },
+    audio: { data: "AAAA", mime: "audio/wav" },
+    timestamps: "word",
+  })
+  console.log(transcription.text, transcription.words?.length)
+
+  const resource = await client.experimental.mcp.app.resource({ server: "s", sessionID, uri: "ui://app" })
+  console.log(resource.data.contents[0]?.uri)
+  const appResult = await client.experimental.mcp.app.call({ server: "s", sessionID, name: "tool", arguments: { x: 1 } })
+  console.log(appResult.data.isError, appResult.data.structuredContent)
+
+  const automation = await client.experimental.automation.create({
+    name: "demo",
+    sessionID,
+    trigger: { type: "every", every: "3 days" },
+    action: { type: "shell", command: "echo hi" },
+    timeout: "1 minute",
+  })
+  const updated = await client.experimental.automation.update({ automationID: automation.id, name: "demo2", timeout: "5 minutes" })
+  console.log(updated.timeout, updated.running)
+  await client.experimental.automation.delete({ automationID: automation.id })
+
+  const secrets = await client.experimental.secret.list({ scope: "project" })
+  console.log(secrets.length)
+  const saved = await client.experimental.secret.set({ name: "API_KEY", value: "x", scope: "project" })
+  console.log(saved.name, saved.scope)
+  await client.experimental.secret.remove({ name: "API_KEY", scope: "project" })
+
+  for await (const event of client.event.subscribe({ types: ["session.asset.added", "env_secret.updated"] })) {
+    if (event.type === "session.asset.added") console.log(event.data.asset.id)
+    else if ("name" in event.data) console.log(event.data.name, event.data.scope)
+    break
+  }
+}
+
 void quickstart
 void rpcDemo
 void mcpDemo
 void solidDemo
+void client266
