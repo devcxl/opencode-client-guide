@@ -23,7 +23,7 @@
 | `experimental.file.write(input)` | `location` + `path` + `payload: Uint8Array \| Blob` | 写文件（会创建父目录），返回 `{ location, data: { path: 绝对路径 } }` |
 | `experimental.file.watch/unwatch` | `location` + `path` | 开始/停止监视，变化通过 `filesystem.changed` 事件广播 |
 
-> 顶层 `file.write / file.watch / file.unwatch` 是旧别名，指向 `experimental.file.*`（第 3 章别名表）。`file.read` 目前只在 Promise 入口有，Effect 入口 2.4.5 的 `file` 组没有 read/write（见第 13 章差异表）。
+> 顶层 `file.write / file.watch / file.unwatch` 是旧别名，指向 `experimental.file.*`（第 3 章别名表）。`file.read` 目前只在 Promise 入口有，Effect 入口 2.6.6 的 `file` 组没有 read/write（见第 13 章差异表）。
 
 ### 实测示例
 
@@ -245,7 +245,7 @@ ws.addEventListener("open", () => {
 
 ✅ 实测交互：在 `bash -lc "echo pty-hello; read -t 3 line; echo got:$line; sleep 1"` 上，收到二进制帧 `\0{"cursor":0}`，随后收到文本帧 `pty-hello\r\n`，发送 `ping\n` 后收到 `ping\r\ngot:ping\r\n`。
 
-- 二进制控制帧（cursor/resize 等）格式不是普通 JSON，第一个字节是 0x00，后面才是 JSON；做完整终端客户端时按该协议解析（当前 2.4.5 客户端没有导出普通 PTY 的 WebSocket 封装，需要自己实现或用 Solid 的持久 PTY 客户端）。
+- 二进制控制帧（cursor/resize 等）格式不是普通 JSON，第一个字节是 0x00，后面才是 JSON；做完整终端客户端时按该协议解析（当前 2.6.6 客户端没有导出普通 PTY 的 WebSocket 封装，需要自己实现或用 Solid 的持久 PTY 客户端）。
 - `pty.update` 改标题/视口尺寸；`pty.connect.token` 用于建立连接；`pty.list/get/remove` 管理生命周期。
 - 事件：`pty.created/updated/exited/deleted`。
 

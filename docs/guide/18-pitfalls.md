@@ -132,7 +132,7 @@ flowchart TD
 | --- | --- | --- |
 | Effect | 运行时报缺少 `HttpClient` 服务 | `Effect.provide(FetchHttpClient.layer)` 并用 `Effect.provideService` 注入带认证的 `HttpClient` |
 | Effect | 类型报 `string` 不能赋给 `AbsolutePath`/`Location.Ref` | 用 `.make(...)` 构造 Schema 值（`AbsolutePath.make`、`Location.Ref.make`、`Session.ID.make`） |
-| Effect | 照搬 Promise 的 `file.read` 发现没有 | Effect 入口 2.4.5 缺部分方法；查 `dist/effect/client.d.ts`，或改用 Promise 入口 |
+| Effect | 照搬 Promise 的 `file.read` 发现没有 | Effect 入口 2.6.6 缺部分方法；查 `dist/effect/client.d.ts`，或改用 Promise 入口 |
 | Effect | Stream 漏事件 / 失败时永久等待 | Stream 是惰性的，`run*` 才连接；`forkChild` 后要用 `Deferred` 等 `server.connected` 再 prompt，并订阅 `succeeded/failed/interrupted` 三种终态，外层加 `Effect.timeout`（第 13 章） |
 | Solid | `createData`/`createClientConnection` 报错或无法清理 | 必须在 Solid 响应式根（`createRoot`/组件）内调用，内部依赖 `onCleanup` |
 | Solid | store 一直为空/不更新 | 没有主动 `sync`；或者事件总线没实现 `listen`/`on` 之一；或 `connection` 尚未 `connected` 时刷新被跳过 |
@@ -149,7 +149,11 @@ flowchart TD
 
 | 现象 | 说明 |
 | --- | --- |
-| 客户端 2.4.5 连服务端 2.5.1 | 核心链路（会话、prompt、事件、权限、表单、文件、shell、PTY、RPC、MCP、Effect、Solid）实测可用 |
+| 客户端 2.4.5 连服务端 2.5.1 | 核心链路（会话、prompt、事件、权限、表单、文件、shell、PTY、RPC、MCP、Effect、Solid）实测可用（2026-12-18 完整验证） |
+| 客户端 2.6.6 连服务端 2.6.4 | 可运行示例（quickstart / one-shot / stream-chat / Effect / Solid）复测通过；2.6.x 完整行为未逐项复测 |
+| `plugin.gui` 返回值 | 2.6.x 破坏性变更：`PluginGuiBundle` 去掉 `code`，改为 `directory` + `manifest` + `files?`；读取 GUI 插件包的代码需同步调整 |
+| `experimental.session.asset` / `experimental.secret.*` | 需服务端开关：未开启分别返回 `ServiceUnavailableError`（`session_asset`）/ `ForbiddenError`（`experimental.env_secrets`） |
+| `experimental.automation.create` | `prompt` 动作必须绑定会话（创建时传 `sessionID`，或在 `action.to` 指定 `{ session }` / `{ subagent }`）；`timeout` 只允许用于 `code` / `shell` 动作 |
 | `session.idle` / `session.status` | 类型存在，但本次普通执行实测未观察到；改用 `session.execution.*` / `wait` / `idle` 消息 |
 | `session.generate` | 返回结果但本次实测**未写入会话转录**（2.5.1 下 transcript 为空） |
 | 归档列表 | `archived: true` 才只返回归档；不传时归档会话仍在列表中（2.5.1 实测） |

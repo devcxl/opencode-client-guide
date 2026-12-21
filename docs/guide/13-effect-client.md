@@ -7,7 +7,7 @@
 - 为什么 Effect 版要求 `AbsolutePath.make(...)`、`Location.Ref.make(...)` 这类"Schema 值"
 - 类型化错误通道怎么用 `catchTag` 处理（含 `SessionNotFoundError` 实测）
 - 事件 `Stream`、本地服务 `Service`、Effect RPC 的写法
-- Effect 入口与 Promise 入口在 2.4.5 的**具体差异与缺项**（避免照搬踩坑）
+- Effect 入口与 Promise 入口在 2.6.6 的**具体差异与缺项**（避免照搬踩坑）
 
 ---
 
@@ -21,7 +21,7 @@
 | 项目已经是 Effect 4 技术栈，或者你想用类型化错误通道、Schema 解码、Stream、结构化并发/取消 | 用 `@opencode/client/effect` |
 | 不确定 | 先用 Promise 入口；需要时再混用（两个入口可以同时装，互不冲突） |
 
-Promise vs Effect 对比（📦 2.4.5 + ✅ 实测）：
+Promise vs Effect 对比（📦 2.6.6 + ✅ 实测（示例已复测））：
 
 | 维度 | Promise 入口 | Effect 入口 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Promise vs Effect 对比（📦 2.4.5 + ✅ 实测）：
 | 取消 | `RequestOptions.signal`（中止表现为 `ClientError("Transport")`） | Effect 的 interruption（`Effect.timeout`、fork/join、`Stream` 中断），无需手传 signal |
 | 事件 | `AsyncIterable`，可传 `{ types, signal, onActivity }`；共享连接 | `Stream.Stream`，仅 `{ types? }`；与 RPC 共享连接；中断/停止即取消订阅 |
 | RPC | `client.rpc(def)`（JSON/Standard Schema）+ `client.rpc.call` 原始调用 | `client.rpc(def)`（Effect Schema，错误进错误通道；事件是 `Stream`） |
-| 方法覆盖 | 全量（含 `file.read/write`、PTY、Shell 等） | ⚠️ **不是逐一对应**：例如 2.4.5 的 Effect 入口 `file` 组只有 `list/find/watch/unwatch`，**没有 `file.read` / `file.write`**；`message` 顶层有 `list`，单条读取在 `session.message.get`。用前查 `dist/effect/client.d.ts` |
+| 方法覆盖 | 全量（含 `file.read/write`、PTY、Shell 等） | ⚠️ **不是逐一对应**：例如 2.6.6 的 Effect 入口 `file` 相关能力只有顶层 `file.list/find` 与 `experimental.file.watch/unwatch`，**没有 `file.read` / `file.write`**；`message` 顶层有 `list`，单条读取在 `session.message.get`。用前查 `dist/effect/client.d.ts` |
 | 认证 | `OpenCode.make({ headers })` | 在 `HttpClient` 上 `mapRequest` 加头；RPC 方法另有 per-call headers |
 | 本地服务 | `@opencode/client/service`（Node） | `@opencode/client/effect/service`（需要 `FileSystem`） |
 
@@ -41,10 +41,10 @@ Promise vs Effect 对比（📦 2.4.5 + ✅ 实测）：
 ## 2. 安装与最小程序
 
 ```bash
-npm install @opencode/client@2.4.5 effect@4.1.0
+npm install @opencode/client@2.6.6 effect@4.1.0
 ```
 
-官方文档示例里写的是 `effect@4.0.1`，但 `@opencode/client@2.4.5` 的 `peerDependencies` 声明的是 **`effect: "4.1.0"`**；以安装包的要求为准（本指南实测用 4.1.0）。
+官方文档示例里写的是 `effect@4.0.1`，但 `@opencode/client@2.6.6` 的 `peerDependencies` 声明的是 **`effect: "4.1.0"`**；以安装包的要求为准（本指南实测用 4.1.0）。
 
 ```ts
 import { Effect } from "effect"
@@ -259,7 +259,7 @@ yield* Fiber.join(fiber)
 - `event.subscribe()` 返回 `Stream`，构造本身不连接；消费（`runForEach` / `runDrain` / `runCollect`...）才连接。`Effect.forkChild` 只是并发启动 fiber，**不代表 SSE 已经连上**——必须用 `Deferred`（或等价同步原语）等到 `server.connected` 再 `prompt`，否则仍有竞态。
 - 订阅要同时包含 `succeeded` / `failed` / `interrupted` 三种终态；只订阅 `succeeded` 时，失败或中断会让等待永远不结束（只能靠外层超时）。
 - 与 Promise 一样：共享连接、惰性启动、无重放、无自动重连；`server.connected` 总会先到（类型联合里也包含它，所以先 `filter` 或单独 `tap` 处理，别直接访问 `event.data.sessionID`）。
-- 没有 `signal`/`onActivity` 选项；用 Effect 的中断/超时（`Effect.timeout`、`Fiber.interrupt`、Scope 管理）取消。⚠️ 若需要 keepalive 看门狗，当前 2.4.5 的 Effect Stream 封装没有直接暴露 `onActivity`，需要自己包一层 `HttpClient` 或改用 Promise 入口的事件订阅。
+- 没有 `signal`/`onActivity` 选项；用 Effect 的中断/超时（`Effect.timeout`、`Fiber.interrupt`、Scope 管理）取消。⚠️ 若需要 keepalive 看门狗，当前 2.6.6 的 Effect Stream 封装没有直接暴露 `onActivity`，需要自己包一层 `HttpClient` 或改用 Promise 入口的事件订阅。
 
 ---
 
@@ -325,7 +325,7 @@ yield* acme.events.subscribe("updated").pipe(
 
 - ❌ 忘记 `Effect.provide(FetchHttpClient.layer)` 或提供 `HttpClient` 服务 → 缺服务，程序跑不起来。
 - ❌ 传普通字符串当 `directory` / `sessionID` → 类型报错或 `SchemaError`；用 `AbsolutePath.make`、`Session.ID.make` 等。
-- ❌ 以为 Effect 入口方法齐全 → 先查 `dist/effect/client.d.ts`；2.4.5 缺 `file.read/file.write` 等。
+- ❌ 以为 Effect 入口方法齐全 → 先查 `dist/effect/client.d.ts`；2.6.6 缺 `file.read/file.write` 等。
 - ❌ 把 Promise 的 `Location.Ref` 结构（`{ directory }`）直接传给 Effect：类型上要 `Location.Ref.make(...)`。
 - ❌ 以为 Stream 自动重连/重放 → 和 Promise 一样是直播语义；需要重连对齐逻辑。
 - ❌ 混用 Effect 的 `ClientError` 和 Promise 的 `ClientError` 做 `instanceof` → 它们来自不同入口/不同构造；在 Effect 程序里用 `_tag` / `catchTag` / `Effect.flip`。

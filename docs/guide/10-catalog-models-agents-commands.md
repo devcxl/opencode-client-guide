@@ -74,7 +74,7 @@ const def = await client.model.default({ location: { directory } })
   "modelID": "deepseek-v4.1-flash-free",
   "providerID": "opencode",
   "canonical": "...",             // 可选，规范 Provider
-  "type": "chat",                 // chat / image / video / realtime / embedding / decision / transcription ...
+  "type": "chat",                 // chat / image / video / realtime / embedding / decision / transcription / speech ...
   "family": "deepseek-flash-free",
   "name": "DeepSeek V4.1 Flash 1214 Free",
   "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"], "temperature": true },
@@ -189,7 +189,7 @@ const catalog = await client.mcp.resource.catalog({ location: { directory } })
 ```
 
 - `mcp.list` 的状态字段帮助 UI 展示 MCP 连接健康度；另有 `mcp.status.changed` / `mcp.resources.changed` 事件可触发刷新（`data: { server }`）。
-- MCP 的增删/连接管理在 2.4.5 里位于 `experimental.mcp.add/remove/connect/disconnect`（顶层 `mcp.add/...` 是旧别名）。客户端托管 MCP 工具（反方向）见第 15 章。
+- MCP 的增删/连接管理在 2.6.6 里位于 `experimental.mcp.add/remove/connect/disconnect`（顶层 `mcp.add/...` 是旧别名）。客户端托管 MCP 工具（反方向）见第 15 章。
 - Web 搜索是否可用取决于配置与 Provider；⚠️ 本指南未在真实外部搜索 Provider 上实测 `websearch.query`，请按类型调用并处理 `ProviderNotFoundError` 等错误。
 
 ---
