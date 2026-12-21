@@ -1,6 +1,6 @@
-# 事件清单（`@opencode/client@2.4.5`）
+# 事件清单（`@opencode/client@2.6.6`）
 
-> 来源：`dist/promise/client.d.ts` 中公开 `event.subscribe` 的 `types` 类型（比生成层 `EventSubscribeInput` 多出 3 个 `experimental.space.*` 事件）与 `dist/promise/generated/types.d.ts` 的事件定义；共 **104 个固定事件名 + 1 个 RPC 模板类型（`rpc.${string}`）**。`server.connected` 是客户端本地连接标记：**不能**放进 `subscribe({ types })`（类型上被排除），但总是自动投递给每个订阅者。
+> 来源：`dist/promise/client.d.ts` 中公开 `event.subscribe` 的 `types` 类型（比生成层 `EventSubscribeInput` 多出 3 个 `experimental.space.*` 事件）与 `dist/promise/generated/types.d.ts` 的事件定义；共 **108 个固定事件名 + 1 个 RPC 模板类型（`rpc.${string}`）**。`server.connected` 是客户端本地连接标记：**不能**放进 `subscribe({ types })`（类型上被排除），但总是自动投递给每个订阅者。
 >
 > 说明列中带"实测"的已在本指南隔离服务器上观察到；带"⚠️"的是版本行为提醒。各事件 data 字段可回到第 7 章速查，或在 `types.d.ts` 里搜索 `export type` 的对应类型（事件名 → 大驼峰，如 `session.inbox.enqueued` → `SessionInboxEnqueued`；少数名字略有差异）。
 
@@ -23,6 +23,12 @@
 | --- | --- |
 | `credential.updated` | 凭据条目变化 |
 | `credential.switched` | 当前使用的凭据切换 |
+
+## `env_secret.*`
+
+| 事件 | 说明 |
+| --- | --- |
+| `env_secret.updated` | 环境密钥变化，data 含 `name`、`scope`、`projectID?`（2.6.x；需开启 `experimental.env_secrets`） |
 
 ## `integration.*`
 
@@ -65,6 +71,9 @@
 | `session.usage.updated` | 会话累计 tokens/cost 更新（实测 step 后出现） |
 | `session.deleted` | 会话删除 |
 | `session.forked` | 会话被 Fork |
+| `session.asset.added` | 会话资源新增（2.6.x；需服务端开启 `session_asset`） |
+| `session.asset.updated` | 会话资源更新（2.6.x；需服务端开启 `session_asset`） |
+| `session.asset.removed` | 会话资源移除，data 含 `assetID`（2.6.x；需服务端开启 `session_asset`） |
 | `session.inbox.delivered` | 收件箱条目已投递给执行（实测） |
 | `session.inbox.enqueued` | 输入进入收件箱（实测） |
 | `session.inbox.cancelled` | 收件箱条目被取消（实测） |
@@ -258,8 +267,9 @@
 ## 说明与提醒
 
 - **带 `durable` 的事件 vs 不带 `durable` 的实时/通知事件**：以 `"durable" in event` 为准（不要凭事件名猜）。带 `durable` 的如 `session.created`、`session.inbox.*`、`session.execution.*`、`session.step.started / first-token / streamed / ended / failed`、`session.text.started / ended`、`session.reasoning.started / ended`、`session.tool.input.started / ended`、`session.tool.called / success / failed`、`session.retry.scheduled`、`session.compaction.started / ended / failed`、`session.revert.*`、`session.shell.started / ended` 等；**不带 `durable`** 的包括 `session.text.delta`、`session.reasoning.delta`、`session.tool.input.delta`、`session.tool.progress`、`session.status`、`session.idle`、`session.usage.updated`、`session.compaction.delta`、`permission.asked/replied`、`form.*`、`project.updated` 以及多数目录/环境通知事件。带 `durable` 也不等于一定写入会话转录（如 `step.started`）。
-- **`session.status` / `session.idle`**：类型与订阅清单里存在，但"客户端 2.4.5 + 服务端 2.5.1"普通执行实测未收到；判断结束请用 `session.execution.succeeded/failed/interrupted` 或 `experimental.session.wait` + `idle` 消息。
+- **`session.status` / `session.idle`**：类型与订阅清单里存在，但"客户端 2.4.5 + 服务端 2.5.1"普通执行实测未收到（2.6.x 未单独复测）；判断结束请用 `session.execution.succeeded/failed/interrupted` 或 `experimental.session.wait` + `idle` 消息。
 - **RPC 事件**：`rpc.${string}` 实际形如 `rpc.<rpcID>.<event>`，带必填 `location` 与 `data`；订阅方式见第 15 章。
 - **服务端可能新增客户端类型里没有的事件**：以服务端版本为准做防御式处理（未知 `type` 忽略或记录）。
+- **2.6.6 新增事件**：`session.asset.added/updated/removed`、`env_secret.updated`，已计入上面的固定事件数。
 - **完整字段** 请直接在 `types.d.ts` 搜索事件对应类型；不要根据本表的简短说明猜测未列出的字段。
 
