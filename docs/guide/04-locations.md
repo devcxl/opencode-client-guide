@@ -62,7 +62,7 @@ type RequestLocation = { location?: { directory?: string } }
 
 ## 2. 作用域写法总表（重点！）
 
-v2 契约里不同 API 的作用域参数长得不一样。写错字段名未必报类型错（很多字段可选），所以务必记住这张表（📦 全部来自 2.6.6 `types.d.ts`，逐个方法以 Input 类型为准）：
+v2 契约里不同 API 的作用域参数长得不一样。写错字段名未必报类型错（很多字段可选），所以务必记住这张表（📦 全部来自 2.6.7 `types.d.ts`，逐个方法以 Input 类型为准）：
 
 | 写法 | 形态 | 代表 API | 说明 |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ const [a, b] = await Promise.all([
 
 ### 目录、subpath 与 workspace
 
-- `session.list` 的 `subpath` 可以筛选会话所在子路径（在 2.6.6 类型中存在，`RelativePath`）。大多数 mono-repo 单根场景用不到。
+- `session.list` 的 `subpath` 可以筛选会话所在子路径（在 2.6.7 类型中存在，`RelativePath`）。大多数 mono-repo 单根场景用不到。
 - `LocationRef.workspaceID` 是可选工作区 ID；普通使用不传。`messages` 里的 `location-switched` 消息、会话事件里的 `location` 可能带 `workspaceID`。
 - `session.move` 可以把会话移到新目录（并可指定迁移输入的 `delivery`），成功后会出现 `session.moved` 事件与 `location-switched` 消息类型。
 

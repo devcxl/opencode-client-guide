@@ -183,7 +183,7 @@ RPC 声明错误（Promise）：普通对象 `{ type, message, data? }`（不是
 
 | 问题 | 答案 |
 | --- | --- |
-| Promise 还是 Effect？ | 默认 Promise；已有 Effect 栈/需要 Schema 解码与类型化错误/Stream 才用 Effect（注意 2.6.6 缺 `file.read/write` 等） |
+| Promise 还是 Effect？ | 默认 Promise；已有 Effect 栈/需要 Schema 解码与类型化错误/Stream 才用 Effect（注意 2.6.7 缺 `file.read/write` 等） |
 | 等结束用 wait 还是事件？ | 无交互、一次性任务用 `experimental.session.wait` + 检查 idle；有审批/流式/失败细节用事件 |
 | steer 还是 queue？ | 交互纠正/补充用 steer（默认）；顺序批处理/不打扰当前步骤用 queue |
 | `shell.*`、`session.shell`、PTY？ | 后台命令用 `shell.*`；进会话上下文用 `session.shell`；交互式终端用 PTY |

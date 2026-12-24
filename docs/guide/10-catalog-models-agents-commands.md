@@ -189,7 +189,7 @@ const catalog = await client.mcp.resource.catalog({ location: { directory } })
 ```
 
 - `mcp.list` 的状态字段帮助 UI 展示 MCP 连接健康度；另有 `mcp.status.changed` / `mcp.resources.changed` 事件可触发刷新（`data: { server }`）。
-- MCP 的增删/连接管理在 2.6.6 里位于 `experimental.mcp.add/remove/connect/disconnect`（顶层 `mcp.add/...` 是旧别名）。客户端托管 MCP 工具（反方向）见第 15 章。
+- MCP 的增删/连接管理在 2.6.7 里位于 `experimental.mcp.add/remove/connect/disconnect`（顶层 `mcp.add/...` 是旧别名）。客户端托管 MCP 工具（反方向）见第 15 章。
 - Web 搜索是否可用取决于配置与 Provider；⚠️ 本指南未在真实外部搜索 Provider 上实测 `websearch.query`，请按类型调用并处理 `ProviderNotFoundError` 等错误。
 
 ---

@@ -37,7 +37,7 @@ const one = await client.session.message.get({ sessionID, messageID: "msg_..." }
 
 ## 2. 转录消息类型全表
 
-`SessionMessageInfo` 是这些类型的联合（📦 2.6.6）：
+`SessionMessageInfo` 是这些类型的联合（📦 2.6.7）：
 
 | `type` | 说明 | 关键字段 |
 | --- | --- | --- |
@@ -213,7 +213,7 @@ function applyAssistantDelta(state: UiState, event: SessionTextDelta) {
 
 ### 6.2 `withMediaRefs` 与 `mediaHashFromUri`（实验性媒体优化）
 
-📦 2.6.6 导出了两个辅助函数：
+📦 2.6.7 导出了两个辅助函数：
 
 ```ts
 import { withMediaRefs, mediaHashFromUri } from "@opencode/client"

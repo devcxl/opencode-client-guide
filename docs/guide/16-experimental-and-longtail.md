@@ -2,7 +2,7 @@
 
 ## 本章你会学会
 
-- 2.6.6 里还有哪些能力：生成（文本/图片/语音/转写/视频/决策）、实时语音、集成与凭据、环境密钥、Blob/媒体、自动化、Artifacts、任务、设备、推送、Space、上下文用量/会话资源、配额、特性开关等
+- 2.6.7 里还有哪些能力：生成（文本/图片/语音/转写/视频/决策）、实时语音、集成与凭据、Blob/媒体、自动化、Artifacts、任务、设备、推送、Space、上下文用量/会话资源、配额、特性开关等
 - 每个能力解决什么问题、入口路径、主要方法、适用范围
 - 为什么它们大多在 `experimental.*` 下，以及如何安全地使用实验性接口
 - 遇到新需求时如何快速在类型里定位到对应 API
@@ -13,7 +13,7 @@
 
 ## 1. 先理解 `experimental` 命名空间
 
-在 `@opencode/client@2.6.6` 里，很多能力同时存在于两个位置：
+在 `@opencode/client@2.6.7` 里，很多能力同时存在于两个位置：
 
 ```ts
 client.experimental.session.wait(...)  // 新位置（推荐）
@@ -22,7 +22,8 @@ client.session.wait(...)               // 旧别名，类型标记 @deprecated�
 
 - 新代码统一使用 `experimental.*` 完整路径。
 - `experimental` 意味着**契约可能变、字段可能调整、不保证兼容**；锁版本 + 集成测试 + 尽量隔离在适配层后面。
-- 有些实验能力依赖服务端开关/配置（例如媒体 `media_blob`、客户端 MCP、部分 Provider 能力），没有开启时会返回空值、错误或走旧路径。
+- 有些实验能力依赖服务端开关/配置（例如媒体 `media_blob`、会话资源 `session_asset`、客户端 MCP、部分 Provider 能力），没有开启时会返回空值、错误或走旧路径。
+- 2.6.7 移除了 `experimental.secret.*`、`env_secret.updated` 与 `experimental.env_secrets` 配置项，并清理了 `codemode_wait`、`idle_compaction`、`identity_status` 等实验开关。
 
 ---
 
@@ -93,18 +94,6 @@ const transfer = await client.experimental.session.export({ sessionID, sanitize:
 | `credential.create({ integrationID, label?, value, activate? })` | 创建凭据：`value.type` 为 `"oauth"`（refresh/access/expires/methodID）、`"key"`（key）或 `"external"`（methodID） |
 | `credential.update` / `credential.activate` / `credential.remove` | 更新 / 激活 / 删除凭据（输入见类型） |
 
-### 环境密钥（`experimental.secret.*`，2.6.x）
-
-管理写入服务端环境的环境变量密钥（不是 `credential.*` 的第三方连接凭据）：
-
-| 方法 | 作用 |
-| --- | --- |
-| `experimental.secret.list({ projectID?, scope? })` | 列出 `EnvSecretSummary`（`id`、`name`、`scope`、`projectID?`、`timeCreated`、`timeUpdated`），不返回明文 |
-| `experimental.secret.set({ name, value, scope, projectID? })` | 设置全局/项目级密钥，`scope` 为 `"global"` 或 `"project"` |
-| `experimental.secret.remove({ name, scope, projectID? })` | 删除密钥 |
-
-⚠️ 需要服务端开启配置项 `experimental.env_secrets`，否则返回 `ForbiddenError`；事件 `env_secret.updated`。不要把 `value` 写进日志。⚠️ 未端到端实测。
-
 ⚠️ 未端到端实测；调试时不要把 `CredentialEntry.value` 写进日志。事件：`credential.updated`、`credential.switched`、`integration.updated`。
 
 ---
@@ -157,7 +146,7 @@ await client.experimental.automation.delete({ automationID })
 
 - 事件：`experimental.job.updated`（配合 job 列表）；任务运行会关联会话/作业。
 - `Outcome` 有 `fired / late / skipped / disabled / failed / expired`，`status` 有 `active / paused / done`。
-- 何时用：定时总结、巡检、提醒；代替在自己进程里写 cron。✅ 2.6.6 抽测了 create / update / delete：`prompt` 动作必须绑定 `sessionID`（或在 `to` 里指定会话/子代理），`timeout` 只允许用于 `code` / `shell` 动作。其它触发/执行细节仍建议在小范围验证。
+- 何时用：定时总结、巡检、提醒；代替在自己进程里写 cron。✅ 2.6.7 抽测了 create / update / delete：`prompt` 动作必须绑定 `sessionID`（或在 `to` 里指定会话/子代理），`timeout` 只允许用于 `code` / `shell` 动作。其它触发/执行细节仍建议在小范围验证。
 
 ---
 
@@ -238,7 +227,7 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 1. **锁版本**：`@opencode/client` 精确版本 + 服务端精确版本；升级前跑集成测试。
 2. **隔离适配层**：把实验接口包在 `src/opencode/experimental/*.ts` 里，业务代码只依赖你的稳定接口，接口变动只改一层。
 3. **特性探测**：对依赖服务端开关的能力（媒体引用、客户端 MCP、部分生成模型）先调用只读接口或 `experimental.flag.get` 确认；不要假设一定可用。
-4. **错误处理**：实验接口同样可能返回声明错误（如 `AutomationNotFoundError`、`ArtifactNotFoundError`、`BlobNotFoundError`、`Job*`、`PushDeviceNotFoundError`、`MachineNotFoundError`、`PtyFeatureUnsupportedError` 等）；按第 3 章守卫处理。2.6.x 的 `session.asset` / `secret.*` 等在服务端未开启对应开关时分别返回 `ServiceUnavailableError` / `ForbiddenError`，先查当前服务器特性开关。
+4. **错误处理**：实验接口同样可能返回声明错误（如 `AutomationNotFoundError`、`ArtifactNotFoundError`、`BlobNotFoundError`、`Job*`、`PushDeviceNotFoundError`、`MachineNotFoundError`、`PtyFeatureUnsupportedError` 等）；按第 3 章守卫处理。2.6.x 的 `session.asset` 在服务端未开启对应开关时返回 `ServiceUnavailableError`，先查当前服务器特性开关。
 5. **敏感信息**：集成、凭据、机器、推送涉及密钥/设备公钥/回调 URL，不要在前端或日志暴露；相关写操作放在受信后端。
 6. **先小范围验证**：尤其是 automation（会真实执行 shell/code/prompt）、machine、artifacts、space 等有副作用的接口，先在测试项目验证。
 
