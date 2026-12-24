@@ -2,7 +2,24 @@
 
 本指南的"✅ 实测"结论都来自这里记录的运行。环境是**隔离的** OpenCode 服务器与隔离的 XDG 目录，没有改动用户正在使用的 OpenCode 数据。
 
-## 0. 2026-12-22 更新：`@opencode/client@2.6.6`
+## 0. 2026-12-25 更新：`@opencode/client@2.6.7`
+
+上游客户端从 2.6.6 升级到 2.6.7（对应服务端 release v2.6.7）。客户端类型差异主要是**移除**，没有新增方法：
+
+- 移除 `experimental.secret.*`（`list` / `set` / `remove`）、事件 `env_secret.updated` 与相关 `EnvSecret*` 类型；配置项 `experimental.env_secrets` 同步移除（上游 release notes：移除 `env_secrets` 实验，含 `Settings → Secrets`、`/secret` 及升级时清理已存值）。
+- 配置实验开关清理：移除 `codemode_wait`、`idle_compaction`、`identity_status`；新增 `litellm_gateways`。服务端另移除了 `idle_compaction` 与部分 `wait` 实验（客户端 `session.wait` 方法仍在）。
+- 其余为服务端 / Desktop / TUI 修复与性能改进（含 `@opencode/client/solid` 在重放与并发刷新时保留实时会话更新的修复）。
+
+本轮验证：
+
+1. 更新 `examples/` 依赖到 `@opencode/client@2.6.7`，`npm run typecheck` 通过（已移除 `secret.*` / `env_secret.updated` 类型用法）。
+2. 用 `@opencode/client@2.6.7` + `opencode v2.6.4` 隔离服务器复跑 `quickstart`、`one-shot`、`stream-chat`、`effect`、`solid`，全部通过（输出略，与下节结构一致）。
+3. 抽测：`experimental.session.contextUsage` 返回正常；`experimental.automation.create/update/delete` 通过；`"secret" in client.experimental === false` 确认命名空间已移除。
+4. `npm run docs:build` 构建成功。
+
+> 2.6.6 更新记录保留如下，其中 `experimental.secret.*` 相关内容已在 2.6.7 失效。
+
+## 0.1 2026-12-22 更新：`@opencode/client@2.6.6`
 
 上游客户端从 2.4.5 升级到 2.6.6（对应服务端 release v2.6.0–v2.6.6）。本轮做了三件事：
 
@@ -315,7 +332,7 @@ received [["rpc.guide.pinged",5]]
 以下仅基于类型/源码/官方文档整理，**没有**在本轮做端到端运行验证，使用前请在目标版本自测：
 
 - `session.compact` 全流程、`session.revert.*` 的副作用、`experimental.session.import/export/stats/log/instructions`
-- 2.6.x 新增：`experimental.session.contextUsage/contextRaw` 在真实长上下文/压缩后的准确性、`experimental.session.asset`（需服务端开关）、`experimental.generate.speech/transcription`、`experimental.mcp.app.resource/call`、`experimental.secret.*`（需服务端开关）、`experimental.location.scratch`、`plugin.gui` 的 `files`/`revision` 往返、`experimental.automation.update` 在运行中任务的并发行为
+- 2.6.x 新增：`experimental.session.contextUsage/contextRaw` 在真实长上下文/压缩后的准确性、`experimental.session.asset`（需服务端开关）、`experimental.generate.speech/transcription`、`experimental.mcp.app.resource/call`、`experimental.location.scratch`、`plugin.gui` 的 `files`/`revision` 往返、`experimental.automation.update` 在运行中任务的并发行为
 - `worktree.create/remove/refresh` 的实际分支/文件行为
 - `websearch.query` 真实外部搜索、`file.watch`、`experimental.file.write` 以外的文件副作用（write 已实测）
 - `experimental.generate.*`（text/image/video/decisions）、`voice.*`
@@ -328,7 +345,7 @@ received [["rpc.guide.pinged",5]]
 
 ## 11. 类型检查
 
-`examples/typecheck.ts` 汇总了指南里代表性的 TypeScript 用法（Promise 客户端、事件类型收窄、文件/权限/表单/媒体、错误守卫、RPC、客户端 MCP、Effect 入口、Solid 入口，以及 2.6.6 新增的上下文用量/资源/语音/密钥/自动化更新等类型），用 TypeScript 7.0.2 执行：
+`examples/typecheck.ts` 汇总了指南里代表性的 TypeScript 用法（Promise 客户端、事件类型收窄、文件/权限/表单/媒体、错误守卫、RPC、客户端 MCP、Effect 入口、Solid 入口，以及 2.6.x 新增的上下文用量/资源/语音/自动化更新等类型），用 TypeScript 7.0.2 执行：
 
 ```
 $ cd examples && npm run typecheck      # tsc -p tsconfig.json（noEmit，strict）
