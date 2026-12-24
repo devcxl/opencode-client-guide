@@ -1,4 +1,4 @@
-# API 地图：Promise 客户端（`@opencode/client@2.6.6`）
+# API 地图：Promise 客户端（`@opencode/client@2.6.7`）
 
 > 由 `dist/promise/generated/client.d.ts` 自动提取后人工校对。路径就是你在 `client` 上调用的属性链；"输入"列是第一个参数的类型名（在 `dist/promise/generated/types.d.ts` 里 `export type <名字>` 可查，Effect 入口的对应类型在 `dist/effect/api/api.d.ts`）；返回类型里的 `import(...)` 前缀已去掉，过长的联合类型用 `…` 截断，完整定义以 `.d.ts` 为准。
 
@@ -6,11 +6,11 @@
 
 - 路径为 `xxx.yyy` 表示 `client.xxx.yyy(input?, requestOptions?)`；所有 Promise 方法都可选传最后的 `RequestOptions`（`{ signal?, headers?, onActivity? }`）。`event.subscribe` 是例外：公开入口把它包装成 `subscribe(options?: SubscribeOptions)`，`options` 为 `{ types?, signal?, onActivity? }`，**不接受 headers**；`types` 的类型排除了 `server.connected`（它总是自动投递），`rpc.${string}` 也在允许的 `types` 里（见第 7 章、[附录 B](events.md)）。
 - 带 `（已弃用别名）` 的条目在源码中有 `@deprecated` 注释，多数指向同名的 `experimental.*` 方法；新代码请用 `experimental.*`。
-- 2.6.6 新增的方法（`session.contextUsage` / `contextRaw` / `asset`、`generate.speech` / `transcription`、`mcp.app.*`、`automation.update`、`secret.*`、`experimental.location.scratch`）只在 `experimental.*` 下提供，没有顶层别名。
+- 2.6.6 新增的方法（`session.contextUsage` / `contextRaw` / `asset`、`generate.speech` / `transcription`、`mcp.app.*`、`automation.update`、`experimental.location.scratch`）只在 `experimental.*` 下提供，没有顶层别名；2.6.6 短暂提供的 `experimental.secret.*` 已在 2.6.7 移除。
 - `experimental.*` 不代表不可用，但契约可能随小版本变化；本指南其它章节有选择地实测了其中一部分。
-- Effect 入口不是 Promise 入口的一一镜像（例如 2.6.6 Effect 入口无 `file.read` / `file.write`）；用前查 `dist/effect/client.d.ts`。
+- Effect 入口不是 Promise 入口的一一镜像（例如 2.6.7 Effect 入口无 `file.read` / `file.write`）；用前查 `dist/effect/client.d.ts`。
 - 同一份类型里可能同时导出完全同名但重复的 `Foo1`/`Foo2` 类型（生成器产物）；以方法实际引用的类型名为准。
-- 源码位置：`node_modules/@opencode/client/dist/promise/generated/client.d.ts`、`types.d.ts`；请求路径/状态码在 `dist/chunks/shared-events-4zmq6r78.js`（生成实现）。
+- 源码位置：`node_modules/@opencode/client/dist/promise/generated/client.d.ts`、`types.d.ts`；请求路径/状态码在 `dist/chunks/service-version-7cg2b8j0.js`（生成实现）。
 
 ### `server`
 
@@ -113,9 +113,6 @@
 | `experimental.artifacts.update` | `ExperimentalArtifactsUpdateInput` | `Promise<ExperimentalArtifactsUpdateOutput>` |
 | `experimental.artifacts.delete` | `ExperimentalArtifactsDeleteInput` | `Promise<void>` |
 | `experimental.artifacts.view` | `ExperimentalArtifactsViewInput` | `Promise<ExperimentalArtifactsViewOutput>` |
-| `experimental.secret.list` | `ExperimentalSecretListInput` | `Promise<EnvSecretSummary[]>` |
-| `experimental.secret.set` | `ExperimentalSecretSetInput` | `Promise<EnvSecretSummary>` |
-| `experimental.secret.remove` | `ExperimentalSecretRemoveInput` | `Promise<void>` |
 | `experimental.job.list` | `ExperimentalJobListInput` | `Promise<JobInfo[]>` |
 | `experimental.job.cancel` | `ExperimentalJobCancelInput` | `Promise<void>` |
 | `experimental.machine.list` | — | `Promise<MachineInfo[]>` |
@@ -413,7 +410,7 @@
 
 ---
 
-## 别名与位置对照（2.6.6）
+## 别名与位置对照（2.6.7）
 
 | 旧 / 顶层别名（已弃用） | 新位置 |
 | --- | --- |
