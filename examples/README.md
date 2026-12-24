@@ -1,6 +1,6 @@
-# 可运行示例（`@opencode/client@2.6.6`）
+# 可运行示例（`@opencode/client@2.6.7`）
 
-这些示例与指南正文一一对应，并在隔离的 `opencode v2.6.4` 服务器上实测通过（2.6.6 客户端复测；完整历史记录见验证记录）（见 [`docs/reference/verification.md`](../docs/reference/verification.md)）。
+这些示例与指南正文一一对应，并在隔离的 `opencode v2.6.4` 服务器上实测通过（2.6.7 客户端复测；完整历史记录见 [`docs/reference/verification.md`](../docs/reference/verification.md)）。
 
 ## 安装与运行
 
@@ -40,7 +40,7 @@ npm run typecheck  # 只做类型检查（typecheck.ts 不会被运行）
 | `stream-chat.mjs` | 06 / 07 / 09 | 先订阅 SSE（等 `server.connected`）→ prompt → 流式文本 → 权限交互（默认询问/非交互拒绝，`OPENCODE_AUTO_APPROVE=1` 才自动 `once`）→ 超时/失败处理 → `execution.*` 收尾；`OPENCODE_TIMEOUT_MS` 可调执行超时（默认 120000） |
 | `effect-client.mjs` | 13 | Effect 入口 + `FetchHttpClient` + 认证 `HttpClient` + `AbsolutePath`/`Location.Ref` |
 | `solid-store.mjs` | 14 | `createClientConnection` + 事件总线 + `createData` 的响应式 store |
-| `package.json` | — | 依赖：`@opencode/client@2.6.6`、`effect@4.1.0`、`@effect/platform-node@4.1.0`、`solid-js@^1.9.12` |
+| `package.json` | — | 依赖：`@opencode/client@2.6.7`、`effect@4.1.0`、`@effect/platform-node@4.1.0`、`solid-js@^1.9.12` |
 
 ## 实测输出（隔离服务器，节选）
 
