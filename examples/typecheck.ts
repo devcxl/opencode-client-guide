@@ -271,15 +271,8 @@ async function client266(client: OpenCodeClient, directory: string, sessionID: s
   console.log(updated.timeout, updated.running)
   await client.experimental.automation.delete({ automationID: automation.id })
 
-  const secrets = await client.experimental.secret.list({ scope: "project" })
-  console.log(secrets.length)
-  const saved = await client.experimental.secret.set({ name: "API_KEY", value: "x", scope: "project" })
-  console.log(saved.name, saved.scope)
-  await client.experimental.secret.remove({ name: "API_KEY", scope: "project" })
-
-  for await (const event of client.event.subscribe({ types: ["session.asset.added", "env_secret.updated"] })) {
+  for await (const event of client.event.subscribe({ types: ["session.asset.added"] })) {
     if (event.type === "session.asset.added") console.log(event.data.asset.id)
-    else if ("name" in event.data) console.log(event.data.name, event.data.scope)
     break
   }
 }
