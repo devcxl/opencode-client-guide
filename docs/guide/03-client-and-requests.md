@@ -127,7 +127,7 @@ Authorization: Basic ...
 
 ### 快捷别名与实验命名空间
 
-📦 `make` 在返回前会把一部分实验性方法**别名**到旧位置（标记 `@deprecated`），方便迁移。例如（2.6.6）：
+📦 `make` 在返回前会把一部分实验性方法**别名**到旧位置（标记 `@deprecated`），方便迁移。例如（2.6.7）：
 
 | 旧 / 便捷位置（已弃用或将来移走） | 新位置（当前推荐） |
 | --- | --- |
@@ -222,7 +222,7 @@ if (isLocationNotFoundError(error)) { /* error.location */ }
 if (isInvalidRequestError(error)) { /* error.kind 可选，如 "Payload" / "empty_session" */ }
 ```
 
-所有内置守卫（2.6.6，共 46 个）：
+所有内置守卫（2.6.7，共 46 个）：
 
 `isInvalidRequestError`、`isUnauthorizedError`、`isLocationNotFoundError`、`isServiceUnavailableError`、`isAgentNotFoundError`、`isPluginNotFoundError`、`isInvalidCursorError`、`isSessionNotFoundError`、`isMessageNotFoundError`、`isConflictError`、`isSkillLoadError`、`isCommandNotFoundError`、`isCommandExecutionError`、`isSessionBusyError`、`isUnknownError`、`isFormNotFoundError`、`isFormInvalidAnswerError`、`isFormAlreadySettledError`、`isSkillNotFoundError`、`isInstructionEntryValueTooLargeError`、`isProviderNotFoundError`、`isModelNotFoundError`、`isUnsupportedModelError`、`isProviderRequestError`、`isVideoNotFoundError`、`isIntegrationNotFoundError`、`isIntegrationAttemptNotFoundError`、`isIntegrationMethodNotFoundError`、`isMcpServerNotFoundError`、`isForbiddenError`、`isProjectNotFoundError`、`isPermissionSavedNotFoundError`、`isPermissionNotFoundError`、`isFileNotFoundError`、`isRpcError`、`isRpcInternalError`、`isPtyNotFoundError`、`isPtyFeatureUnsupportedError`、`isBlobNotFoundError`、`isAutomationNotFoundError`、`isArtifactNotFoundError`、`isMachineNotFoundError`、`isPushDeviceNotFoundError`、`isShellNotFoundError`、`isWorktreeError`、`isVcsInitNotSupportedError`。
 

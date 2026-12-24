@@ -126,7 +126,7 @@ export default Plugin.define({
 要点：
 
 - `ctx.rpc.register(definition, handlers)` 是**异步**的，返回 `registration`（带 `events.emit(...)`）。
-- handler 第二个参数是 **`context`**（不是插件 `ctx`！）：`context.signal` 用于取消；`context.error(type, message, ...data)` 是**错误工厂**，返回声明错误对象。📦 2.6.6 类型：`RpcCallContext<M> = { signal: AbortSignal; error: Rpc.ErrorFactory<M> }`。
+- handler 第二个参数是 **`context`**（不是插件 `ctx`！）：`context.signal` 用于取消；`context.error(type, message, ...data)` 是**错误工厂**，返回声明错误对象。📦 2.6.7 类型：`RpcCallContext<M> = { signal: AbortSignal; error: Rpc.ErrorFactory<M> }`。
 - 注册后同一个插件里可以用 `const acme = ctx.rpc(Acme); await acme.search(...)` 调用；`registration` 被 dispose 时 RPC 自动注销。
 - **服务器必须加载了实现该 RPC 的插件**；客户端 import 契约并不会注册任何东西。调用不存在的 RPC 会得到 `rpc.unavailable` 之类的错误。
 
@@ -189,7 +189,7 @@ for await (const event of acme.events.subscribe("updated", { signal: abort.signa
 
 ### 5. 实测记录
 
-我们在隔离服务器上写了一个 `id: "guide"` 的小插件（配置目录下的 `plugins/guide-rpc-demo.ts`，使用当时基线 `@opencode/plugin@2.4.5`；本轮 2.6.6 升级未复跑该插件示例），定义 `echo` 方法（含 `empty` 声明错误）和 `pinged` 事件，并在 handler 里 `emit("pinged", { n: text.length })`。客户端调用结果：
+我们在隔离服务器上写了一个 `id: "guide"` 的小插件（配置目录下的 `plugins/guide-rpc-demo.ts`，使用当时基线 `@opencode/plugin@2.4.5`；后续 2.6.x 升级未复跑该插件示例），定义 `echo` 方法（含 `empty` 声明错误）和 `pinged` 事件，并在 handler 里 `emit("pinged", { n: text.length })`。客户端调用结果：
 
 ```
 ECHO {"text":"echo:hello"}

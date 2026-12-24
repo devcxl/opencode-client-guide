@@ -18,16 +18,16 @@
 2. **Node.js ≥ 24**（示例环境 24.22.3）或 Bun。`@opencode/client` 主入口本身零额外运行时依赖，浏览器也能用。
 3. 至少一个可用的模型 Provider（本机配置或登录过）。没有模型时创建会话可以成功，但真正执行 `prompt` 时会失败或触发配置提示。
 
-> 📦 包信息：`@opencode/client@2.6.6` 的 `dependencies` 只有 `@opencode/schema`、`@opencode/protocol`；`effect` 和 `solid-js` 是**可选 peerDependencies**。只装主入口不需要装 Effect / Solid。
+> 📦 包信息：`@opencode/client@2.6.7` 的 `dependencies` 只有 `@opencode/schema`、`@opencode/protocol`；`effect` 和 `solid-js` 是**可选 peerDependencies**。只装主入口不需要装 Effect / Solid。
 
 ---
 
 ## 2. 安装
 
 ```bash
-npm install @opencode/client@2.6.6
+npm install @opencode/client@2.6.7
 # 或
-bun add @opencode/client@2.6.6
+bun add @opencode/client@2.6.7
 ```
 
 升级时把版本写死或锁定到经过测试的版本；v2 的实验性接口更新很快。
@@ -128,7 +128,7 @@ console.log(`会话 ID：${session.id}`)
 | `session.wait` | 等服务端返回 | 服务器等该会话执行结束（空闲）才响应；期间模型输出已经通过事件流广播、并写进消息表 |
 | `message.list` | 拉取转录 | 返回 `{ data, cursor }`；你的输入是 `user` 消息，模型回复是 `assistant` 消息，末尾还有一条 `idle` 记录 |
 
-> ⚠️ `experimental.session.wait` 在实验命名空间下，虽然好用但属于可能变动的接口；生产里如果要做超时、取消、并发、流式 UI，推荐用事件（第 6、7 章）。另外 root 下的 `session.wait` 在 2.6.6 仍标记 `@deprecated`，指向 `experimental.session.wait`，新代码别用旧的。
+> ⚠️ `experimental.session.wait` 在实验命名空间下，虽然好用但属于可能变动的接口；生产里如果要做超时、取消、并发、流式 UI，推荐用事件（第 6、7 章）。另外 root 下的 `session.wait` 在 2.6.7 仍标记 `@deprecated`，指向 `experimental.session.wait`，新代码别用旧的。
 
 ---
 
