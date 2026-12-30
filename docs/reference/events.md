@@ -1,4 +1,4 @@
-# 事件清单（`@opencode/client@2.6.7`）
+# 事件清单（`@opencode/client@2.7.0`）
 
 > 来源：`dist/promise/client.d.ts` 中公开 `event.subscribe` 的 `types` 类型（比生成层 `EventSubscribeInput` 多出 3 个 `experimental.space.*` 事件）与 `dist/promise/generated/types.d.ts` 的事件定义；共 **107 个固定事件名 + 1 个 RPC 模板类型（`rpc.${string}`）**。`server.connected` 是客户端本地连接标记：**不能**放进 `subscribe({ types })`（类型上被排除），但总是自动投递给每个订阅者。
 >
