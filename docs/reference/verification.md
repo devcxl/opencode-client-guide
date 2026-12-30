@@ -2,7 +2,36 @@
 
 本指南的"✅ 实测"结论都来自这里记录的运行。环境是**隔离的** OpenCode 服务器与隔离的 XDG 目录，没有改动用户正在使用的 OpenCode 数据。
 
-## 0. 2026-12-25 更新：`@opencode/client@2.6.7`
+## 0. 2026-12-31 更新：`@opencode/client@2.7.0`
+
+上游客户端从 2.6.7 升级到 2.7.0（对应服务端 release v2.7.0）。客户端类型差异：
+
+- 新增 `experimental.session.side.create({ sessionID, question })` / `side.list({ sessionID })` / `side.metadata({ sessionID })` 及相关 `ExperimentalSessionSide*` 类型（side threads）；返回 `SessionInfo`、`SessionInfo[]`、`{ mainSessionID, agent?, model? } | null`。
+- 移除 `experimental.location.scratch` 与 `ExperimentalLocationScratchOutput`。
+- 配置实验开关：移除 `subagent_join`、`codemode_shell_timeout`、`opencode_api`、`compaction_jobs`、`litellm_gateways`、`no_project`（其中多项已毕业常开）；新增 `tool_updates`、`side_threads`。
+- `ModelCompatibility` 新增 `supportsToolUpdates?: Array<"add" | "remove" | "replace">`。事件清单无增删（仍为 107 个固定事件名 + 1 个 RPC 模板）。
+- 上游其它要点：Code Mode 可用 `fetch("opencode:///api/...")` 调用允许的 OpenCode API（受 `opencode_api` 权限控制）；`webfetch` 工具移入 Code Mode `fetch`；子代理等待后台任务完成等（主要影响服务端/工具层）。
+
+本轮验证（隔离服务器升级到 `opencode v2.7.0`）：
+
+| 项 | 值 |
+| --- | --- |
+| 日期 | 2026-12-31 |
+| 客户端 | `@opencode/client@2.7.0`（连同 `@opencode/schema`、`@opencode/protocol` 2.7.0） |
+| 服务端 | `opencode v2.7.0`（隔离 XDG 目录） |
+| 运行时 | Node.js v24.22.3 |
+
+1. `examples/` 升级到 `@opencode/client@2.7.0`，`npm run typecheck` 通过（已移除 `location.scratch`，新增 `side.*` 类型用法）。
+2. 复跑 `quickstart`、`one-shot`、`stream-chat`、`effect`、`solid`：全部通过；`effect` 输出 `server 2.7.0`。
+3. 抽测：
+   - `side.create` / `side.list` / `side.metadata` 成功：`side.list` 包含新会话，`metadata.mainSessionID === 主会话 ID`，本次 `agent`/`model` 为 `null`；父会话为空时 `side.create` 返回 `InvalidRequestError: Cannot fork empty session`（先 prompt 产生消息后再创建）；返回的 side `SessionInfo.title` 为传入的 `question`。
+   - `experimental.session.contextUsage` 返回正常；`experimental.automation.create/update/delete` 通过；`"location" in client.experimental === false`。
+   - `"secret" in client.experimental === false`（2.6.7 起移除）。
+4. `npm run docs:build` 构建成功。
+
+> 2.6.7 / 2.6.6 更新记录保留如下，其中已移除的接口按对应版本理解。
+
+## 0.1 2026-12-25 更新：`@opencode/client@2.6.7`
 
 上游客户端从 2.6.6 升级到 2.6.7（对应服务端 release v2.6.7）。客户端类型差异主要是**移除**，没有新增方法：
 
@@ -19,7 +48,7 @@
 
 > 2.6.6 更新记录保留如下，其中 `experimental.secret.*` 相关内容已在 2.6.7 失效。
 
-## 0.1 2026-12-22 更新：`@opencode/client@2.6.6`
+## 0.2 2026-12-22 更新：`@opencode/client@2.6.6`
 
 上游客户端从 2.4.5 升级到 2.6.6（对应服务端 release v2.6.0–v2.6.6）。本轮做了三件事：
 
@@ -332,7 +361,7 @@ received [["rpc.guide.pinged",5]]
 以下仅基于类型/源码/官方文档整理，**没有**在本轮做端到端运行验证，使用前请在目标版本自测：
 
 - `session.compact` 全流程、`session.revert.*` 的副作用、`experimental.session.import/export/stats/log/instructions`
-- 2.6.x 新增：`experimental.session.contextUsage/contextRaw` 在真实长上下文/压缩后的准确性、`experimental.session.asset`（需服务端开关）、`experimental.generate.speech/transcription`、`experimental.mcp.app.resource/call`、`experimental.location.scratch`、`plugin.gui` 的 `files`/`revision` 往返、`experimental.automation.update` 在运行中任务的并发行为
+- 2.6.x/2.7.x 新增：`experimental.session.contextUsage/contextRaw` 在真实长上下文/压缩后的准确性、`experimental.session.asset`（需服务端开关）、`experimental.generate.speech/transcription`、`experimental.mcp.app.resource/call`、`plugin.gui` 的 `files`/`revision` 往返、`experimental.automation.update` 在运行中任务的并发行为、`experimental.session.side.*` 在复杂子代理/取消/继续对话场景下的行为
 - `worktree.create/remove/refresh` 的实际分支/文件行为
 - `websearch.query` 真实外部搜索、`file.watch`、`experimental.file.write` 以外的文件副作用（write 已实测）
 - `experimental.generate.*`（text/image/video/decisions）、`voice.*`
@@ -345,7 +374,7 @@ received [["rpc.guide.pinged",5]]
 
 ## 11. 类型检查
 
-`examples/typecheck.ts` 汇总了指南里代表性的 TypeScript 用法（Promise 客户端、事件类型收窄、文件/权限/表单/媒体、错误守卫、RPC、客户端 MCP、Effect 入口、Solid 入口，以及 2.6.x 新增的上下文用量/资源/语音/自动化更新等类型），用 TypeScript 7.0.2 执行：
+`examples/typecheck.ts` 汇总了指南里代表性的 TypeScript 用法（Promise 客户端、事件类型收窄、文件/权限/表单/媒体、错误守卫、RPC、客户端 MCP、Effect 入口、Solid 入口，以及 2.6.x/2.7.x 新增的上下文用量/资源/语音/自动化更新/side 会话等类型），用 TypeScript 7.0.2 执行：
 
 ```
 $ cd examples && npm run typecheck      # tsc -p tsconfig.json（noEmit，strict）
