@@ -1,6 +1,6 @@
-# 可运行示例（`@opencode/client@2.6.7`）
+# 可运行示例（`@opencode/client@2.7.0`）
 
-这些示例与指南正文一一对应，并在隔离的 `opencode v2.6.4` 服务器上实测通过（2.6.7 客户端复测；完整历史记录见 [`docs/reference/verification.md`](../docs/reference/verification.md)）。
+这些示例与指南正文一一对应，并在隔离的 `opencode v2.7.0` 服务器上实测通过（2.7.0 客户端复测；完整历史记录见 [`docs/reference/verification.md`](../docs/reference/verification.md)）。
 
 ## 安装与运行
 
@@ -40,21 +40,21 @@ npm run typecheck  # 只做类型检查（typecheck.ts 不会被运行）
 | `stream-chat.mjs` | 06 / 07 / 09 | 先订阅 SSE（等 `server.connected`）→ prompt → 流式文本 → 权限交互（默认询问/非交互拒绝，`OPENCODE_AUTO_APPROVE=1` 才自动 `once`）→ 超时/失败处理 → `execution.*` 收尾；`OPENCODE_TIMEOUT_MS` 可调执行超时（默认 120000） |
 | `effect-client.mjs` | 13 | Effect 入口 + `FetchHttpClient` + 认证 `HttpClient` + `AbsolutePath`/`Location.Ref` |
 | `solid-store.mjs` | 14 | `createClientConnection` + 事件总线 + `createData` 的响应式 store |
-| `package.json` | — | 依赖：`@opencode/client@2.6.7`、`effect@4.1.0`、`@effect/platform-node@4.1.0`、`solid-js@^1.9.12` |
+| `package.json` | — | 依赖：`@opencode/client@2.7.0`、`effect@4.1.0`、`@effect/platform-node@4.1.0`、`solid-js@^1.9.12` |
 
 ## 实测输出（隔离服务器，节选）
 
 ```
 === quickstart
 已入队：msg_...（delivery=steer）
-回复：我是 OpenCode 提供的 Big Pickle（big-pickle）AI 编程助手模型。
+回复：我是 OpenCode 提供的 Big Pickle（big-pickle）模型，一个帮助你完成编程任务的 AI 助手。
 === stream-chat
 会话：ses_...
-Got it — the stream is working. What would you like to do next?
+Confirmed — streaming is working on my end.
 [session.execution.succeeded]
-[transcript] Got it — the stream is working. What would you like to do next?
+[transcript] Confirmed — streaming is working on my end.
 === effect
-server 2.6.4
+server 2.7.0
 answer: effect works
 === solid
 connection: connected

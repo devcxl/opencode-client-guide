@@ -229,10 +229,13 @@ function solidDemo(client: OpenCodeClient, directory: string) {
   })
 }
 
-async function client266(client: OpenCodeClient, directory: string, sessionID: string) {
-  const loc = { location: { directory } }
-  const scratch = await client.experimental.location.scratch()
-  console.log(scratch.directory)
+async function client27x(client: OpenCodeClient, directory: string, sessionID: string) {
+  const side = await client.experimental.session.side.create({ sessionID, question: "解释这段代码" })
+  console.log(side.id)
+  const sides = await client.experimental.session.side.list({ sessionID })
+  console.log(sides.length)
+  const sideMeta = await client.experimental.session.side.metadata({ sessionID: side.id })
+  console.log(sideMeta?.mainSessionID === sessionID, sideMeta?.model?.id)
 
   const usage = await client.experimental.session.contextUsage({ sessionID, topItems: 5, includeText: true })
   console.log(usage.window.measured, usage.window.limit, usage.cache.misses, usage.steps.length)
@@ -281,4 +284,4 @@ void quickstart
 void rpcDemo
 void mcpDemo
 void solidDemo
-void client266
+void client27x
