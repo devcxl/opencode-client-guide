@@ -2,7 +2,7 @@
 
 ## 本章你会学会
 
-- 2.6.7 里还有哪些能力：生成（文本/图片/语音/转写/视频/决策）、实时语音、集成与凭据、Blob/媒体、自动化、Artifacts、任务、设备、推送、Space、上下文用量/会话资源、配额、特性开关等
+- 2.7.0 里还有哪些能力：生成（文本/图片/语音/转写/视频/决策）、实时语音、集成与凭据、Blob/媒体、自动化、Artifacts、任务、设备、推送、Space、上下文用量/会话资源、side threads、配额、特性开关等
 - 每个能力解决什么问题、入口路径、主要方法、适用范围
 - 为什么它们大多在 `experimental.*` 下，以及如何安全地使用实验性接口
 - 遇到新需求时如何快速在类型里定位到对应 API
@@ -13,7 +13,7 @@
 
 ## 1. 先理解 `experimental` 命名空间
 
-在 `@opencode/client@2.6.7` 里，很多能力同时存在于两个位置：
+在 `@opencode/client@2.7.0` 里，很多能力同时存在于两个位置：
 
 ```ts
 client.experimental.session.wait(...)  // 新位置（推荐）
@@ -24,6 +24,7 @@ client.session.wait(...)               // 旧别名，类型标记 @deprecated�
 - `experimental` 意味着**契约可能变、字段可能调整、不保证兼容**；锁版本 + 集成测试 + 尽量隔离在适配层后面。
 - 有些实验能力依赖服务端开关/配置（例如媒体 `media_blob`、会话资源 `session_asset`、客户端 MCP、部分 Provider 能力），没有开启时会返回空值、错误或走旧路径。
 - 2.6.7 移除了 `experimental.secret.*`、`env_secret.updated` 与 `experimental.env_secrets` 配置项，并清理了 `codemode_wait`、`idle_compaction`、`identity_status` 等实验开关。
+- 2.7.0 移除了 `experimental.location.scratch`；配置实验开关毕业/清理：`subagent_join`、`codemode_shell_timeout`、`opencode_api`、`compaction_jobs`、`litellm_gateways`、`no_project` 移除，新增 `tool_updates`、`side_threads`。
 
 ---
 
@@ -35,6 +36,11 @@ client.session.wait(...)               // 旧别名，类型标记 @deprecated�
 | `contextUsage({ sessionID, topItems?, includeText? })` | 会话 ID、按项截断 | 上下文占用估算：`SessionContextUsageInfo`（`window`、`cache`、`media`、`prompt`、`buckets`、`steps`） | 抽测可返回（空会话 `measured/limit` 为 0）；真实长上下文/压缩后的准确性未实测 |
 | `contextRaw({ sessionID, includePrompt? })` | 会话 ID、是否包含提示词原文 | 原始上下文计量：`SessionContextUsageRawInfo`（`measuredPrompt`、`source`、`model`、`parts`） | 抽测可返回；注意 `includePrompt` 可能包含敏感提示词 |
 | `asset({ sessionID, type?, order?, counts?, source?, messageID?, distinct?, limit?, cursor? })` | 会话 ID 与过滤/分页条件 | `SessionAssetListResponse`（`data`、`cursor`、`counts?`） | ⚠️ 需服务端开启 `session_asset` 开关；未开启返回 `ServiceUnavailableError` |
+| `side.create({ sessionID, question })` | 父会话 ID、问题文本 | 创建 side thread 并返回 `SessionInfo` | 2.7.0 新增；详细实测状态见验证记录 |
+| `side.list({ sessionID })` | 父会话 ID | 列出 side sessions：`SessionInfo[]` | 2.7.0 新增 |
+| `side.metadata({ sessionID })` | side 会话 ID | 返回 `{ mainSessionID, agent?, model? } \| null` | 2.7.0 新增；用于找回 side 会话所属主会话/agent/model |
+
+> ✅ 2.7.0 抽测（2.7.0 客户端 + 2.7.0 服务端）：`side.create/list/metadata` 可用；父会话必须已有消息，否则返回 `InvalidRequestError: Cannot fork empty session`；返回的 side `SessionInfo.title` 为传入的 `question`，`metadata` 的 `agent`/`model` 在本次实测为 `null`。
 | `stats(input?)` | `from? to? project? timezone? tools?: "none"\|"summary"\|"detail"` | 跨会话统计：`SessionStatsInfo`（range、sessions、subagents、prompts、steps、tokens、cost、tools、activeDays、streak、activity、models） | 未实测；旧别名 `session.stats` |
 | `export({ sessionID, sanitize? })` | sessionID、是否脱敏 | 导出 `SessionTransferData` 给 import/备份 | 未实测；旧别名 `session.export` |
 | `import({ info })` | 导出数据 info | 导入会话并返回 `SessionInfo` | 未实测；旧别名 `session.import` |
@@ -146,7 +152,7 @@ await client.experimental.automation.delete({ automationID })
 
 - 事件：`experimental.job.updated`（配合 job 列表）；任务运行会关联会话/作业。
 - `Outcome` 有 `fired / late / skipped / disabled / failed / expired`，`status` 有 `active / paused / done`。
-- 何时用：定时总结、巡检、提醒；代替在自己进程里写 cron。✅ 2.6.7 抽测了 create / update / delete：`prompt` 动作必须绑定 `sessionID`（或在 `to` 里指定会话/子代理），`timeout` 只允许用于 `code` / `shell` 动作。其它触发/执行细节仍建议在小范围验证。
+- 何时用：定时总结、巡检、提醒；代替在自己进程里写 cron。✅ 2.7.0 抽测了 create / update / delete：`prompt` 动作必须绑定 `sessionID`（或在 `to` 里指定会话/子代理），`timeout` 只允许用于 `code` / `shell` 动作。其它触发/执行细节仍建议在小范围验证。
 
 ---
 
@@ -217,7 +223,6 @@ await client.experimental.artifacts.delete({ artifactID, ...location })
 | `experimental.browser.tunnel` | 无 | 返回 boolean（浏览器隧道相关，实验性、语义按实现/版本） |
 | `experimental.skill.file` | `location` + `skillID` + `path` | 读取技能目录下的文件，返回 `Uint8Array` |
 | `experimental.mcp.app.resource/call` | `{ server, sessionID, uri }` / `{ server, sessionID, name, arguments? }` | 2.6.x 新增：读取 MCP App 资源（`McpResourceContent`）/调用 MCP App 工具（`McpAppCallResult`）；需对应 MCP 服务支持，未实测 |
-| `experimental.location.scratch()` | 无 | 2.6.x 新增：返回一个临时 Location 引用（`LocationPublicRef`）；抽测环境返回 `ForbiddenError`，语义按服务端版本验证 |
 | `experimental.voice` / `generate.video` 等 | 见上 | 同上 |
 
 ---
